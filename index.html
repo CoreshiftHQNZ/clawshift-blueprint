@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clawshift Blueprint v1.0</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0d1117;
+    color: #e6edf3;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    border-bottom: 1px solid #30363d;
+    padding: 20px 24px 16px;
+  }
+  .header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+  .header-title h1 { font-size: 24px; font-weight: 700; color: #e6edf3; letter-spacing: -0.5px; }
+  .header-title .subtitle { font-size: 13px; color: #8b949e; margin-top: 2px; }
+  .header-meta { display: flex; gap: 10px; align-items: center; flex-shrink: 0; }
+  .badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge-draft { background: #30363d; color: #8b949e; }
+  .badge-date { background: #1f2937; color: #6b7280; border: 1px solid #374151; }
+  .vision-box {
+    margin-top: 14px;
+    background: rgba(108, 99, 255, 0.08);
+    border: 1px solid rgba(108, 99, 255, 0.3);
+    border-radius: 8px;
+    padding: 12px 16px 12px 36px;
+    font-size: 13px; color: #c9d1d9; line-height: 1.6; font-style: italic; position: relative;
+  }
+  .vision-box::before { content: '"'; font-size: 40px; color: rgba(108,99,255,0.3); position: absolute; top: 4px; left: 10px; line-height: 1; font-style: normal; }
+
+  /* STATS */
+  .stats-bar { display: flex; gap: 8px; background: #161b22; border-bottom: 1px solid #30363d; padding: 12px 24px; flex-wrap: wrap; }
+  .stat-pill { display: flex; align-items: center; gap: 6px; background: #21262d; border: 1px solid #30363d; border-radius: 20px; padding: 5px 12px; font-size: 12px; color: #8b949e; white-space: nowrap; }
+  .stat-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .stat-count { font-weight: 700; color: #e6edf3; }
+
+  /* FILTERS */
+  .filter-bar { display: flex; gap: 6px; padding: 12px 24px; background: #0d1117; border-bottom: 1px solid #30363d; flex-wrap: wrap; }
+  .filter-btn { padding: 5px 14px; border-radius: 20px; border: 1px solid #30363d; background: #21262d; color: #8b949e; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+  .filter-btn:hover { border-color: #58a6ff; color: #58a6ff; }
+  .filter-btn.active { background: #1f6feb; border-color: #1f6feb; color: white; }
+  .filter-sep { width: 1px; background: #30363d; margin: 0 4px; }
+
+  /* LANES */
+  .lanes-container { padding: 16px 24px 24px; display: flex; flex-direction: column; gap: 16px; }
+  .lane { border-radius: 12px; overflow: hidden; border: 1px solid #30363d; }
+  .lane-header { padding: 14px 16px; display: flex; align-items: flex-start; gap: 10px; cursor: pointer; user-select: none; }
+  .lane-header:hover { filter: brightness(1.1); }
+  .lane-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; margin-top: 3px; }
+  .lane-title-block { flex: 1; }
+  .lane-title { font-size: 15px; font-weight: 700; }
+  .lane-subtitle { font-size: 11px; color: rgba(255,255,255,0.45); margin-top: 2px; }
+  .lane-meta { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+  .lane-count { font-size: 12px; background: rgba(255,255,255,0.1); padding: 2px 8px; border-radius: 10px; color: rgba(255,255,255,0.7); }
+  .lane-toggle { font-size: 12px; color: rgba(255,255,255,0.4); transition: transform 0.2s; }
+  .lane-toggle.open { transform: rotate(90deg); }
+
+  .lane-cat1 .lane-header { background: rgba(108,99,255,0.18); }
+  .lane-cat2 .lane-header { background: rgba(74,144,217,0.18); }
+  .lane-cat3 .lane-header { background: rgba(39,174,96,0.18); }
+  .lane-cat4 .lane-header { background: rgba(243,156,18,0.18); }
+  .lane-cat1 { background: rgba(108,99,255,0.06); }
+  .lane-cat2 { background: rgba(74,144,217,0.06); }
+  .lane-cat3 { background: rgba(39,174,96,0.06); }
+  .lane-cat4 { background: rgba(243,156,18,0.06); }
+
+  /* CATEGORY DETAIL (collapsed by default) */
+  .lane-detail { display: none; padding: 0 16px 16px; }
+  .lane-detail.open { display: block; }
+  .lane-state-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .state-box { background: rgba(0,0,0,0.2); border-radius: 8px; padding: 12px; border: 1px solid rgba(255,255,255,0.06); }
+  .state-box h4 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #8b949e; margin-bottom: 8px; }
+  .state-box p { font-size: 12px; color: #c9d1d9; line-height: 1.6; }
+
+  /* CARDS GRID */
+  .lane-cards { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 10px 12px; width: 220px; cursor: pointer; transition: all 0.15s; }
+  .card:hover { border-color: #58a6ff; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+  .card.hidden { display: none; }
+  .card-id { font-size: 10px; color: #484f58; margin-bottom: 3px; font-family: monospace; }
+  .card-name { font-size: 13px; font-weight: 600; color: #e6edf3; line-height: 1.3; margin-bottom: 6px; }
+  .card-desc { font-size: 11px; color: #8b949e; line-height: 1.4; margin-bottom: 8px; }
+  .card-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+
+  .tag { padding: 2px 7px; border-radius: 10px; font-size: 10px; font-weight: 600; letter-spacing: 0.2px; }
+  .tag-sc { background: rgba(149,165,166,0.15); color: #95a5a6; border: 1px solid rgba(149,165,166,0.25); }
+  .tag-ao { background: rgba(142,68,173,0.15); color: #c39bd3; border: 1px solid rgba(142,68,173,0.25); }
+  .tag-ho { background: rgba(230,126,34,0.15); color: #f0a55a; border: 1px solid rgba(230,126,34,0.25); }
+  .tag-ha { background: rgba(231,76,60,0.15); color: #e87a6b; border: 1px solid rgba(231,76,60,0.25); }
+  .tag-is { background: rgba(26,188,156,0.15); color: #48c9b0; border: 1px solid rgba(26,188,156,0.25); }
+  .tag-ed { background: rgba(241,196,15,0.15); color: #f4d03f; border: 1px solid rgba(241,196,15,0.25); }
+  .tag-p1 { background: rgba(255,255,255,0.07); color: #ddd; border: 1px solid rgba(255,255,255,0.12); }
+  .tag-p2 { background: rgba(88,166,255,0.08); color: #79b8ff; border: 1px solid rgba(88,166,255,0.18); }
+  .tag-p3 { background: rgba(188,140,255,0.08); color: #bb86fc; border: 1px solid rgba(188,140,255,0.18); }
+  .tag-p4 { background: rgba(56,211,159,0.08); color: #38d39f; border: 1px solid rgba(56,211,159,0.18); }
+  .tag-p5 { background: rgba(253,186,116,0.08); color: #fbb96a; border: 1px solid rgba(253,186,116,0.18); }
+  .tag-low { background: rgba(39,174,96,0.1); color: #6bcf7f; border: 1px solid rgba(39,174,96,0.2); }
+  .tag-med { background: rgba(243,156,18,0.1); color: #f8c45a; border: 1px solid rgba(243,156,18,0.2); }
+  .tag-high { background: rgba(231,76,60,0.1); color: #e87a6b; border: 1px solid rgba(231,76,60,0.2); }
+  .tag-idea { background: rgba(100,100,100,0.15); color: #888; border: 1px solid rgba(100,100,100,0.2); }
+  .tag-planned { background: rgba(88,166,255,0.1); color: #79b8ff; border: 1px solid rgba(88,166,255,0.2); }
+  .tag-inprogress { background: rgba(243,156,18,0.1); color: #f8c45a; border: 1px solid rgba(243,156,18,0.2); }
+  .tag-done { background: rgba(39,174,96,0.1); color: #6bcf7f; border: 1px solid rgba(39,174,96,0.2); }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #161b22; border: 1px solid #30363d; border-radius: 12px; width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto; }
+  .modal-header { padding: 20px 24px 16px; border-bottom: 1px solid #30363d; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; position: sticky; top: 0; background: #161b22; z-index: 1; }
+  .modal-header-left { flex: 1; }
+  .modal-id { font-size: 11px; color: #484f58; font-family: monospace; margin-bottom: 4px; }
+  .modal-title { font-size: 18px; font-weight: 700; line-height: 1.3; }
+  .modal-close { background: #21262d; border: 1px solid #30363d; color: #8b949e; width: 28px; height: 28px; border-radius: 6px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s; }
+  .modal-close:hover { background: #30363d; color: #e6edf3; }
+  .modal-body { padding: 20px 24px; }
+  .modal-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+  .modal-section { margin-bottom: 20px; }
+  .modal-section h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #8b949e; margin-bottom: 8px; font-weight: 600; }
+  .modal-section p, .modal-section li { font-size: 13px; color: #c9d1d9; line-height: 1.7; }
+  .modal-section ul { padding-left: 16px; }
+  .modal-section li { margin-bottom: 3px; }
+  .modal-divider { height: 1px; background: #30363d; margin: 20px 0; }
+  .impl-step { display: flex; gap: 10px; margin-bottom: 10px; }
+  .impl-num { width: 22px; height: 22px; border-radius: 50%; background: #21262d; border: 1px solid #30363d; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #8b949e; }
+  .impl-text { font-size: 13px; color: #c9d1d9; line-height: 1.5; padding-top: 2px; }
+  .dep-tag { display: inline-block; background: #21262d; border: 1px solid #30363d; border-radius: 4px; padding: 2px 8px; font-size: 12px; color: #8b949e; font-family: monospace; margin: 2px; }
+
+  .empty-lane { padding: 16px; text-align: center; color: #484f58; font-size: 12px; font-style: italic; width: 100%; }
+
+  /* PAGE NAV */
+  .page-nav { display: flex; gap: 3px; background: rgba(0,0,0,0.25); border: 1px solid #30363d; border-radius: 8px; padding: 3px; flex-shrink: 0; }
+  .nav-btn { padding: 5px 16px; border-radius: 5px; border: none; background: transparent; color: #8b949e; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+  .nav-btn:hover { color: #e6edf3; background: rgba(255,255,255,0.05); }
+  .nav-btn.active { background: #21262d; color: #e6edf3; }
+
+  /* ECOSYSTEM PAGE */
+  #ecosystemPage { display: none; padding: 0 0 48px; }
+  .eco-section-header { padding: 18px 24px 12px; border-bottom: 1px solid #30363d; background: #161b22; }
+  .eco-section-header h2 { font-size: 16px; font-weight: 700; color: #e6edf3; }
+  .eco-section-header p { font-size: 12px; color: #8b949e; margin-top: 3px; }
+  .office-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; padding: 20px 24px; }
+  .desk-card { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 18px 16px 14px; cursor: pointer; transition: all 0.15s; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .desk-card:hover { border-color: #58a6ff; transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
+  .desk-avatar { font-size: 36px; line-height: 1; margin-bottom: 10px; }
+  .desk-name { font-size: 14px; font-weight: 700; color: #e6edf3; }
+  .desk-human { font-size: 11px; color: #8b949e; margin-top: 2px; margin-bottom: 10px; }
+  .desk-role { font-size: 11px; color: #c9d1d9; line-height: 1.4; margin-bottom: 12px; flex: 1; }
+  .desk-status { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 20px; font-size: 10px; font-weight: 600; }
+  .desk-status-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .status-active { background: rgba(39,174,96,0.15); color: #27AE60; border: 1px solid rgba(39,174,96,0.3); }
+  .status-active .desk-status-dot { background: #27AE60; }
+  .status-partial { background: rgba(243,156,18,0.15); color: #F39C12; border: 1px solid rgba(243,156,18,0.3); }
+  .status-partial .desk-status-dot { background: #F39C12; }
+  .status-pending { background: rgba(72,79,88,0.3); color: #8b949e; border: 1px solid #30363d; }
+  .status-pending .desk-status-dot { background: #484f58; }
+  .agent-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 2000; align-items: center; justify-content: center; padding: 20px; }
+  .agent-modal-overlay.open { display: flex; }
+  .agent-modal { background: #161b22; border: 1px solid #30363d; border-radius: 12px; width: 100%; max-width: 580px; max-height: 90vh; overflow-y: auto; }
+  .agent-modal-header { padding: 20px 24px 16px; border-bottom: 1px solid #30363d; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: #161b22; z-index: 1; }
+  .agent-modal-left { display: flex; align-items: center; gap: 12px; flex: 1; }
+  .agent-modal-avatar { font-size: 28px; line-height: 1; }
+  .agent-modal-name { font-size: 18px; font-weight: 700; color: #e6edf3; }
+  .agent-modal-human { font-size: 12px; color: #8b949e; margin-top: 2px; }
+  .agent-modal-body { padding: 20px 24px; }
+  .agent-settings-section { margin-bottom: 20px; }
+  .agent-settings-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 700; margin-bottom: 12px; padding-bottom: 7px; border-bottom: 1px solid; }
+  .agent-settings-title.uniform-title { color: #9D94FF; border-color: rgba(108,99,255,0.3); }
+  .agent-settings-title.individual-title { color: #79b8ff; border-color: rgba(74,144,217,0.3); }
+  .agent-setting-row { display: flex; gap: 10px; margin-bottom: 8px; align-items: flex-start; }
+  .agent-setting-key { font-size: 11px; color: #8b949e; white-space: nowrap; min-width: 120px; padding-top: 1px; flex-shrink: 0; }
+  .agent-setting-val { font-size: 12px; color: #c9d1d9; line-height: 1.5; }
+  .agent-setting-val code { font-family: monospace; background: #21262d; border: 1px solid #30363d; border-radius: 4px; padding: 1px 5px; font-size: 11px; color: #79b8ff; }
+  .agent-modal-divider { height: 1px; background: #30363d; margin: 18px 0; }
+  .workflow-grid { padding: 20px 24px; display: flex; flex-direction: column; gap: 10px; }
+  .workflow-card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; overflow: hidden; }
+  .workflow-header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; cursor: pointer; user-select: none; transition: background 0.15s; }
+  .workflow-header:hover { background: rgba(255,255,255,0.03); }
+  .workflow-num { width: 26px; height: 26px; border-radius: 50%; background: #21262d; border: 1px solid #30363d; font-size: 11px; font-weight: 700; color: #8b949e; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .workflow-header-info { flex: 1; }
+  .workflow-title { font-size: 13px; font-weight: 600; color: #e6edf3; }
+  .workflow-trigger-brief { font-size: 11px; color: #8b949e; margin-top: 2px; }
+  .workflow-kind-badge { padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600; }
+  .wk-cron { background: rgba(108,99,255,0.15); color: #9D94FF; border: 1px solid rgba(108,99,255,0.25); }
+  .wk-rule { background: rgba(74,144,217,0.15); color: #79b8ff; border: 1px solid rgba(74,144,217,0.25); }
+  .workflow-toggle { font-size: 12px; color: #484f58; transition: transform 0.2s; }
+  .workflow-toggle.open { transform: rotate(90deg); }
+  .workflow-detail { display: none; padding: 0 16px 16px 54px; }
+  .workflow-detail.open { display: block; }
+  .workflow-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+  .workflow-step { display: inline-flex; align-items: center; background: #21262d; border: 1px solid #30363d; border-radius: 6px; padding: 4px 10px; font-size: 11px; color: #c9d1d9; }
+  .workflow-step.step-trigger { border-color: rgba(108,99,255,0.4); color: #9D94FF; background: rgba(108,99,255,0.1); }
+  .workflow-arrow { color: #484f58; font-size: 13px; margin: 0 2px; }
+  .workflow-purpose { font-size: 12px; color: #8b949e; font-style: italic; line-height: 1.5; }
+
+  /* FLOW PAGE */
+  #flowPage { display: none; }
+  .flow-toolbar { padding: 10px 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; background: #161b22; border-bottom: 1px solid #30363d; }
+  .flow-legend-label { font-size: 10px; color: #6e7681; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+  .flow-legend-items { display: flex; flex-wrap: wrap; gap: 10px; }
+  .flow-legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #8b949e; }
+  .flow-legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .flow-legend-line { width: 22px; height: 2px; border-radius: 1px; flex-shrink: 0; }
+  .flow-scroll { overflow-x: auto; overflow-y: visible; padding: 40px 40px 100px; }
+  .flow-canvas { position: relative; display: flex; gap: 60px; align-items: flex-start; }
+  .flow-arrows-svg { position: absolute; top: 0; left: 0; pointer-events: none; overflow: visible; z-index: 0; }
+  .phase-col { width: 380px; flex-shrink: 0; display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 1; }
+  .phase-col-header { padding: 10px 14px; border-radius: 8px; margin-bottom: 4px; text-align: center; }
+  .phase-col-title { font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; }
+  .phase-col-sub { font-size: 10px; margin-top: 2px; opacity: 0.6; }
+  .phase-col-count { font-size: 10px; margin-top: 5px; opacity: 0.45; }
+  .flow-card { border-radius: 8px; padding: 14px 16px 13px; cursor: pointer; transition: all 0.15s; border: 1px solid #30363d; border-left: 4px solid #444; background: #161b22; position: relative; z-index: 1; }
+  .flow-card:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,0,0,0.5); border-color: #444; }
+  .flow-card-id { font-size: 10px; color: #484f58; font-family: monospace; margin-bottom: 4px; }
+  .flow-card-name { font-size: 13px; font-weight: 600; color: #e6edf3; line-height: 1.4; margin-bottom: 8px; }
+  .flow-card-badges { display: flex; flex-wrap: wrap; gap: 3px; }
+  .flow-card-deps { font-size: 9px; color: #484f58; margin-top: 5px; }
+
+  /* LEGEND */
+  .legend { padding: 12px 24px; background: #161b22; border-top: 1px solid #30363d; display: flex; flex-wrap: wrap; gap: 16px; }
+  .legend-group { display: flex; flex-direction: column; gap: 4px; }
+  .legend-label { font-size: 10px; color: #6e7681; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-bottom: 4px; }
+  .legend-items { display: flex; flex-wrap: wrap; gap: 4px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="header-title">
+      <h1>🦞 Clawshift Blueprint</h1>
+      <div class="subtitle">Human-Agent Ecosystem Design · Version 1.0 · Click any card or category for full details</div>
+    </div>
+    <div class="header-meta">
+      <nav class="page-nav">
+        <button class="nav-btn active" id="navBlueprint" onclick="setPage('blueprint')">Blueprint</button>
+        <button class="nav-btn" id="navFlow" onclick="setPage('flow')">Flow</button>
+        <button class="nav-btn" id="navEcosystem" onclick="setPage('ecosystem')">Ecosystem</button>
+      </nav>
+      <span class="badge badge-draft">DRAFT</span>
+      <span class="badge badge-date">2026-04-02</span>
+    </div>
+  </div>
+  <div class="vision-box">
+    It feels secure, it feels stable, I trust it, I trust the agents and their boundaries, it's repeatable — more or less copy paste and onboard people and their agents. It feels like we have thought of everything. It feels easy... there is a process for everything that it just filters through and comes out the other end. Easy, reliable, scalable.
+    <span style="font-style:normal;color:#9D94FF;font-weight:600"> — Ricky Jack</span>
+  </div>
+</div>
+
+<div id="blueprintPage">
+<div class="stats-bar" id="statsBar"></div>
+
+<div class="filter-bar">
+  <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+  <div class="filter-sep"></div>
+  <button class="filter-btn" onclick="setFilter('cat1', this)">Cat 1 · Excellence</button>
+  <button class="filter-btn" onclick="setFilter('cat2', this)">Cat 2 · Collaboration</button>
+  <button class="filter-btn" onclick="setFilter('cat3', this)">Cat 3 · Reliability</button>
+  <button class="filter-btn" onclick="setFilter('cat4', this)">Cat 4 · Growth</button>
+  <div class="filter-sep"></div>
+  <button class="filter-btn" onclick="setFilter('p1', this)">Phase 1</button>
+  <button class="filter-btn" onclick="setFilter('p2', this)">Phase 2</button>
+  <button class="filter-btn" onclick="setFilter('p3', this)">Phase 3</button>
+  <button class="filter-btn" onclick="setFilter('p4', this)">Phase 4</button>
+  <button class="filter-btn" onclick="setFilter('p5', this)">Phase 5</button>
+  <div class="filter-sep"></div>
+  <button class="filter-btn" onclick="setFilter('sc', this)">Silent Config</button>
+  <button class="filter-btn" onclick="setFilter('ha', this)">Human + Agent</button>
+  <button class="filter-btn" onclick="setFilter('ao', this)">Agent-Only</button>
+  <button class="filter-btn" onclick="setFilter('ho', this)">Human-Only</button>
+  <button class="filter-sep"></div>
+  <button class="filter-btn" onclick="setFilter('low', this)">Low Effort</button>
+  <button class="filter-btn" onclick="setFilter('idea', this)">Ideas</button>
+  <button class="filter-btn" onclick="setFilter('planned', this)">Planned</button>
+</div>
+
+<div class="lanes-container" id="lanesContainer"></div>
+
+<div class="legend">
+  <div class="legend-group">
+    <div class="legend-label">Change Type</div>
+    <div class="legend-items">
+      <span class="tag tag-sc">Silent Config</span>
+      <span class="tag tag-ao">Agent-Only</span>
+      <span class="tag tag-ho">Human-Only</span>
+      <span class="tag tag-ha">Human+Agent</span>
+      <span class="tag tag-is">Invisible System</span>
+      <span class="tag tag-ed">Ext. Dependency</span>
+    </div>
+  </div>
+  <div class="legend-group">
+    <div class="legend-label">Phase</div>
+    <div class="legend-items">
+      <span class="tag tag-p1">P1 This Week</span>
+      <span class="tag tag-p2">P2 Wk 1-2</span>
+      <span class="tag tag-p3">P3 Wk 2-3</span>
+      <span class="tag tag-p4">P4 Month 2</span>
+      <span class="tag tag-p5">P5 Month 3+</span>
+    </div>
+  </div>
+  <div class="legend-group">
+    <div class="legend-label">Status</div>
+    <div class="legend-items">
+      <span class="tag tag-idea">Idea</span>
+      <span class="tag tag-planned">Planned</span>
+      <span class="tag tag-inprogress">In Progress</span>
+      <span class="tag tag-done">Done</span>
+    </div>
+  </div>
+</div>
+</div><!-- /blueprintPage -->
+
+<!-- ECOSYSTEM PAGE -->
+<div id="ecosystemPage">
+
+  <!-- VIRTUAL OFFICE -->
+  <div class="eco-section-header">
+    <h2>🏢 Virtual Office</h2>
+    <p>All Clawshift agents — click any desk to view their settings</p>
+  </div>
+  <div class="office-grid" id="officeGrid"></div>
+
+  <!-- WORKFLOWS -->
+  <div class="eco-section-header" style="margin-top:8px">
+    <h2>⚙️ Workflows &amp; Rules</h2>
+    <p>Every automated workflow and operating rule in the Clawshift ecosystem</p>
+  </div>
+  <div class="workflow-grid" id="workflowGrid"></div>
+
+</div><!-- /ecosystemPage -->
+
+<!-- AGENT MODAL -->
+<div class="agent-modal-overlay" id="agentModalOverlay" onclick="closeAgentModal(event)">
+  <div class="agent-modal" id="agentModalBox">
+    <div class="agent-modal-header">
+      <div class="agent-modal-left">
+        <div class="agent-modal-avatar" id="amAvatar"></div>
+        <div>
+          <div class="agent-modal-name" id="amName"></div>
+          <div class="agent-modal-human" id="amHuman"></div>
+        </div>
+      </div>
+      <button class="modal-close" onclick="document.getElementById('agentModalOverlay').classList.remove('open')">✕</button>
+    </div>
+    <div class="agent-modal-body" id="agentModalBody"></div>
+  </div>
+</div>
+
+<!-- FLOW PAGE -->
+<div id="flowPage">
+  <div class="flow-toolbar">
+    <span class="flow-legend-label">Category</span>
+    <div class="flow-legend-items">
+      <div class="flow-legend-item"><div class="flow-legend-dot" style="background:#6C63FF"></div>Cat 1 · Excellence</div>
+      <div class="flow-legend-item"><div class="flow-legend-dot" style="background:#4A90D9"></div>Cat 2 · Collaboration</div>
+      <div class="flow-legend-item"><div class="flow-legend-dot" style="background:#27AE60"></div>Cat 3 · Reliability</div>
+      <div class="flow-legend-item"><div class="flow-legend-dot" style="background:#F39C12"></div>Cat 4 · Growth</div>
+    </div>
+    <div style="width:1px;background:#30363d;align-self:stretch"></div>
+    <span class="flow-legend-label">Arrow</span>
+    <div class="flow-legend-items">
+      <div class="flow-legend-item"><div class="flow-legend-line" style="background:#6C63FF"></div>Dependency →</div>
+    </div>
+    <div style="margin-left:auto;font-size:11px;color:#484f58">Tasks ordered by phase (priority) left → right · arrows show dependencies · click any card for details</div>
+  </div>
+  <div class="flow-scroll" id="flowScroll">
+    <div class="flow-canvas" id="flowCanvas">
+      <svg id="flowArrowsSvg" class="flow-arrows-svg" width="0" height="0"></svg>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div class="modal-header-left">
+        <div class="modal-id" id="modalId"></div>
+        <div class="modal-title" id="modalTitle"></div>
+      </div>
+      <button class="modal-close" onclick="closeModalDirect()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// DATA
+// ─────────────────────────────────────────────
+
+const CATEGORIES = [
+  {
+    key: 'cat1', color: '#6C63FF',
+    label: 'Cat 1 — Individual Agent Excellence',
+    shorthand: 'Making what exists faster and cheaper',
+    targetState: 'Every Coreshift agent runs at peak performance for its human. Memory is persistent and searchable across resets. Token costs are optimised so quality doesn\'t cost a fortune. Each agent knows its exact scope of authority. The 1:1 human-agent relationship feels effortless — the agent knows you, remembers everything relevant, and operates cheaply in the background.',
+    currentState: 'Agents work but aren\'t optimised. Sessions lose context on reset (no session-memory hook). Heartbeats burn ~100K tokens per run instead of ~2-5K. No semantic memory search — keyword only. Prompt caching not tuned. Standing orders not formalised. Eden and Merlin barely configured.'
+  },
+  {
+    key: 'cat2', color: '#4A90D9',
+    label: 'Cat 2 — Human-Agent Collaboration',
+    shorthand: 'Making what exists work together better',
+    targetState: 'Any human or agent in Coreshift can find out what\'s happening, pick up a task, or hand off work without confusion. Matty can draw on what Nirvana knows about Mal\'s projects. Coding subagents report back in their own threads. Discord routes each person to their agent automatically. No one ever asks "who\'s handling that?" or "where did we land on X?"',
+    currentState: 'Agents communicate only via Discord channels — no shared memory. Subagent builds clutter main channels. Discord routing requires explicit @mentions. Eden and Merlin heartbeats are disabled so those agents are passive. No webhook integrations so Matty polls for events instead of receiving them instantly.'
+  },
+  {
+    key: 'cat3', color: '#27AE60',
+    label: 'Cat 3 — System Reliability',
+    shorthand: 'Making what exists not break',
+    targetState: 'The Clawshift system runs reliably 24/7. Failed jobs surface immediately. Every agent initialises properly after a gateway restart. Backups are complete (credentials + sessions + workspace). Security is hardened. There are written runbooks for disaster scenarios. Humans trust the system because it\'s transparent about what it\'s doing.',
+    currentState: 'Three cron jobs are in error state right now (dream-cycle delivery, uptime-monitor, daily-cost-report). No BOOT.md for gateway restart init. Backups only cover workspace files, not credentials/sessions. No audit trail of session resets. Background task failures aren\'t monitored proactively. Session store could grow unbounded.'
+  },
+  {
+    key: 'cat4', color: '#F39C12',
+    label: 'Cat 4 — Growth & Evolution',
+    shorthand: 'Making the whole system smarter and bigger over time',
+    targetState: 'The Clawshift system improves itself. New OpenClaw features are evaluated weekly. New team members onboard in under 2 hours from a documented process. Lessons from agent mistakes feed back into the system. The blueprint is reviewed quarterly and stays current. Eventually, the entire framework becomes a product Coreshift sells to clients.',
+    currentState: 'Organic and reactive. Good ideas get implemented immediately without process. No onboarding documentation. No research function monitoring OpenClaw updates. No review cadences. No agent health metrics. The blueprint itself (this document) was created tonight for the first time.'
+  }
+];
+
+const ITEMS = [
+  // ─── CAT 1 ───
+  {
+    id: 'GAP-01', name: 'Pre-Reset Session Logging', cat: 'cat1', type: 'sc', effort: 'low', phase: 'p1', status: 'planned',
+    desc: 'Enable session-memory hook so every /reset saves last 15 messages to memory/YYYY-MM-DD-topic.md automatically.',
+    whatItDoes: 'Prevents context loss on session reset. When Ricky types /new, the last 15 messages are extracted by the LLM, given a descriptive filename, and saved to the daily memory folder. Over time this builds a searchable archive of every session.',
+    implementation: [
+      { type: 'doc', text: 'None — this is a one-command config change' },
+      { type: 'action', text: 'Run: openclaw hooks enable session-memory' },
+      { type: 'action', text: 'Run: openclaw gateway restart' },
+      { type: 'verify', text: 'Type /new in chat, check that memory/2026-04-XX-*.md was created' }
+    ],
+    deps: [],
+    humanComms: 'None needed — happens silently'
+  },
+  {
+    id: 'GAP-03', name: 'Isolated Heartbeat Sessions', cat: 'cat1', type: 'sc', effort: 'low', phase: 'p1', status: 'planned',
+    desc: '95% token cost reduction. Each heartbeat runs in its own fresh session with only HEARTBEAT.md injected.',
+    whatItDoes: 'Currently heartbeats run in the main session, loading the full conversation history (~100K tokens) just to check if anything needs attention. With isolatedSession: true, each heartbeat gets a fresh session with only HEARTBEAT.md — drops to ~2-5K tokens. Over 5 agents × 30 heartbeats/day, the savings are significant.',
+    implementation: [
+      { type: 'config', text: 'Add to openclaw.json: agents.defaults.heartbeat.isolatedSession = true' },
+      { type: 'config', text: 'Add: agents.defaults.heartbeat.lightContext = true' },
+      { type: 'action', text: 'Gateway restart' },
+      { type: 'verify', text: 'Check /status during a heartbeat — context window should be tiny' }
+    ],
+    deps: [],
+    humanComms: 'None needed'
+  },
+  {
+    id: 'GAP-05', name: 'Semantic Memory Search', cat: 'cat1', type: 'sc', effort: 'low', phase: 'p1', status: 'planned',
+    desc: 'Gemini embeddings for memory search. Finds related memories even when wording differs.',
+    whatItDoes: 'Currently memory_search uses keyword matching (BM25). "What did we decide about KeyContent auth?" won\'t find notes filed under "authentication strategy for keycontent-app". With semantic search, the meaning matters not just the words. Auto-detected from GEMINI_API_KEY.',
+    implementation: [
+      { type: 'check', text: 'Verify GEMINI_API_KEY exists in ~/.zshrc' },
+      { type: 'config', text: 'Add to openclaw.json: agents.defaults.memorySearch.provider = "gemini"' },
+      { type: 'action', text: 'Gateway restart' },
+      { type: 'verify', text: 'Test memory_search with a concept query vs keyword query' }
+    ],
+    deps: [],
+    humanComms: 'None needed'
+  },
+  {
+    id: 'GAP-06', name: 'Prompt Cache Optimisation', cat: 'cat1', type: 'sc', effort: 'low', phase: 'p1', status: 'planned',
+    desc: 'Configure 1h cache retention for Anthropic Sonnet. Significant reduction in main session input token costs.',
+    whatItDoes: 'Anthropic\'s prompt cache lets the system prompt and large context blocks be cached for up to 1 hour. If the heartbeat runs every 55 minutes, the cache stays warm and the next session doesn\'t pay full input token cost for the system prompt. Combined with session pruning, this can cut input costs by 50-70% on long sessions.',
+    implementation: [
+      { type: 'config', text: 'Set cacheRetention: "long" for anthropic/claude-sonnet-4-6' },
+      { type: 'config', text: 'Set contextPruning.mode: "cache-ttl", ttl: "1h"' },
+      { type: 'config', text: 'Set heartbeat.every: "55m" (keeps cache warm)' },
+      { type: 'action', text: 'Gateway restart' }
+    ],
+    deps: [],
+    humanComms: 'None needed'
+  },
+  {
+    id: 'GAP-18', name: 'Active Hours on Heartbeat', cat: 'cat1', type: 'sc', effort: 'low', phase: 'p1', status: 'planned',
+    desc: 'Restrict heartbeats to 7am-11pm NZST. Stops ~16 wasted overnight runs per agent per night.',
+    whatItDoes: 'Heartbeats currently run 24/7. Between midnight and 7am NZ time, there is nothing to check. Each overnight heartbeat still fires, loads context, returns HEARTBEAT_OK, and costs tokens. Active hours turns them off overnight.',
+    implementation: [
+      { type: 'config', text: 'Add heartbeat.activeHours: { start: "07:00", end: "23:00", timezone: "Pacific/Auckland" }' },
+      { type: 'action', text: 'Gateway restart' }
+    ],
+    deps: [],
+    humanComms: 'None needed'
+  },
+  {
+    id: 'GAP-10', name: 'Formalise Standing Orders', cat: 'cat1', type: 'ao', effort: 'low', phase: 'p2', status: 'planned',
+    desc: 'Restructure AGENTS.md using Standing Orders pattern: explicit programs with authority scope, triggers, and escalation rules.',
+    whatItDoes: 'Currently AGENTS.md is a mixture of rules, guidelines, and instructions. Standing Orders is a more structured format where each recurring responsibility is a named program with: what authority the agent has, what triggers it, what steps to follow, and when to escalate. Clearer for the agent, and auditable.',
+    implementation: [
+      { type: 'doc', text: 'Write Standing Order blocks in AGENTS.md for: PR Review, Email Triage, Cost Monitoring, Team Coordination' },
+      { type: 'doc', text: 'Each block: Program name, Authority scope, Trigger, Steps, Escalation condition' },
+      { type: 'action', text: 'Commit + gateway restart' },
+      { type: 'verify', text: 'Ask Matty to explain its PR review authority — response should match the Standing Order' }
+    ],
+    deps: ['GAP-09'],
+    humanComms: 'None from humans — agent internal improvement'
+  },
+  {
+    id: 'ADD-05', name: 'The Clawshift Standard', cat: 'cat1', type: 'ao', effort: 'med', phase: 'p2', status: 'idea',
+    desc: 'A defined specification that every Coreshift agent must meet. The quality benchmark.',
+    whatItDoes: 'Defines what a "well-configured" Clawshift agent looks like. Required files, required crons, heartbeat config, skills, channel behaviour, memory setup. Every new agent is checked against it. Existing agents are audited monthly. Prevents entropy.',
+    implementation: [
+      { type: 'doc', text: 'Write clawshift-standard.md in workspace — the full checklist' },
+      { type: 'doc', text: 'Add standard audit to dream-cycle cron prompt' },
+      { type: 'action', text: 'Run first audit against all 5 agents' },
+      { type: 'doc', text: 'Document gaps found per agent, create fix tickets' }
+    ],
+    deps: ['GAP-10'],
+    humanComms: 'None from humans at this stage'
+  },
+  {
+    id: 'ADD-06', name: 'Agent Health Scores', cat: 'cat1', type: 'ao', effort: 'med', phase: 'p2', status: 'idea',
+    desc: 'Measurable quality metrics per agent: memory recall, task completion, cost efficiency.',
+    whatItDoes: 'Defines what "good" looks like for each agent and tracks it over time. Metrics: memory recall accuracy, task completion rate, cron reliability, response quality (human rating), cost per useful output. Monthly report posted to #pa.',
+    implementation: [
+      { type: 'doc', text: 'Define metrics for each category — what counts as "memory recall accuracy"?' },
+      { type: 'action', text: 'Build health scoring into dream-cycle cron' },
+      { type: 'doc', text: 'Monthly health report template' },
+      { type: 'meeting', text: 'Brief Ricky on what scores mean and what to do if one is low' }
+    ],
+    deps: ['ADD-05'],
+    humanComms: 'Human-Only: brief Ricky on what the scores mean when first launched'
+  },
+  {
+    id: 'GAP-21', name: 'Lobster Workflows', cat: 'cat1', type: 'ha', effort: 'med', phase: 'p4', status: 'idea',
+    desc: 'Deterministic multi-step pipelines with approval gates. Email triage, PR review, client comms.',
+    whatItDoes: 'Lobster lets you define a workflow as a sequence of steps with optional pause points. "Fetch emails → classify → draft replies → PAUSE → Ricky approves → send." Reliable, auditable, non-negotiable steps. Currently all Coreshift workflows are free-form LLM turns which are non-deterministic.',
+    implementation: [
+      { type: 'action', text: 'Install Lobster: openclaw skills install lobster (or npm install)' },
+      { type: 'doc', text: 'Design the first 3 workflows: email triage, PR review, client brief' },
+      { type: 'action', text: 'Build workflows as Lobster pipelines, test in staging' },
+      { type: 'meeting', text: 'Walk Ricky through what approval gates look like in practice (what he\'ll see in Discord)' },
+      { type: 'doc', text: 'Add "Lobster workflows" section to human reference docs' }
+    ],
+    deps: ['ADD-08'],
+    humanComms: 'Human + Agent: Ricky needs to understand what approval gate messages mean and how to respond'
+  },
+  {
+    id: 'GAP-22', name: 'Canvas Dashboards', cat: 'cat1', type: 'ha', effort: 'high', phase: 'p4', status: 'inprogress',
+    desc: 'Agent-rendered HTML/CSS/JS dashboards on Ricky\'s Mac. Project status, team overview — no app or browser required.',
+    whatItDoes: 'The OpenClaw macOS app has a Canvas panel. Matty can push HTML content to it on demand. "Show me the project dashboard" → Matty generates HTML with live data from workspace and displays it in a native panel. No deploy, no browser, just data.',
+    implementation: [
+      { type: 'check', text: 'Ensure macOS OpenClaw node app is running and connected' },
+      { type: 'action', text: 'Build initial canvas templates (project status, team health, daily brief)' },
+      { type: 'doc', text: 'Add "how to trigger canvas" to Ricky\'s reference doc' },
+      { type: 'meeting', text: 'Demo with Ricky — show him the commands to trigger different views' }
+    ],
+    deps: ['ADD-08'],
+    humanComms: 'Human + Agent: Ricky needs to know what commands to use and what each view shows'
+  },
+  {
+    id: 'ADD-10', name: 'Agent Versioning', cat: 'cat1', type: 'ao', effort: 'low', phase: 'p2', status: 'idea',
+    desc: 'Formalise git rollback for AGENTS.md changes. Meaningful commit messages required for all identity file changes.',
+    whatItDoes: 'Every AGENTS.md, SOUL.md, HEARTBEAT.md etc is in git (workspace backup cron). But there\'s no formal process for: reviewing what changed, rolling back a bad change, or understanding WHY a change was made. This formalises it.',
+    implementation: [
+      { type: 'doc', text: 'Add "Agent Versioning" section to AGENTS.md: any change to core files requires a meaningful commit message' },
+      { type: 'doc', text: 'Document rollback process: git log → git checkout <hash> -- AGENTS.md → restart' },
+      { type: 'action', text: 'Add pre-commit note to BOOT.md: list recent changes on restart' }
+    ],
+    deps: [],
+    humanComms: 'None — agent internal process'
+  },
+  {
+    id: 'ADD-14', name: 'Stateful Cron Sessions', cat: 'cat1', type: 'ao', effort: 'med', phase: 'p5', status: 'idea',
+    desc: 'Crons that maintain context across runs. Longitudinal monitoring that builds on previous summaries.',
+    whatItDoes: 'OpenClaw cron jobs can use sessionTarget: "session:custom-id" to pick up where they left off each run. A "weekly project monitor" cron could summarise week 1, then week 2 builds on that summary, then week 3 references both. Powerful for trend analysis.',
+    implementation: [
+      { type: 'config', text: 'Update relevant cron jobs to use sessionTarget: "session:<name>"' },
+      { type: 'doc', text: 'Redesign dream-cycle prompt to take advantage of persistent context' }
+    ],
+    deps: ['GAP-02'],
+    humanComms: 'None needed'
+  },
+  {
+    id: 'GAP-17b', name: 'Session Transcript Indexing', cat: 'cat1', type: 'sc', effort: 'low', phase: 'p5', status: 'idea',
+    desc: 'Enable experimental session memory indexing. memory_search can find content from past conversation sessions.',
+    whatItDoes: 'Currently memory_search only searches MEMORY.md and daily log files. With session indexing enabled, it also searches past session transcripts. "What did we decide about X in March?" would find the actual conversation.',
+    implementation: [
+      { type: 'config', text: 'Add: agents.defaults.memorySearch.experimental.sessionMemory = true' },
+      { type: 'action', text: 'Gateway restart and test with a query about an old conversation' }
+    ],
+    deps: ['GAP-17'],
+    humanComms: 'None needed'
+  },
+
+  // ─── CAT 2 ───
+  {
+    id: 'GAP-04', name: 'Enable Eden & Merlin Heartbeats', cat: 'cat2', type: 'sc', effort: 'low', phase: 'p2', status: 'planned',
+    desc: 'Activate proactive heartbeats for Niki\'s agent (Eden) and Keitha\'s agent (Merlin).',
+    whatItDoes: 'Without heartbeats, Eden and Merlin are purely reactive — they only act when directly messaged. With heartbeats, they can check Niki\'s and Keitha\'s calendars, surface reminders, follow up on tasks, and proactively reach out when something needs attention.',
+    implementation: [
+      { type: 'action', text: 'Get Niki\'s and Keitha\'s Discord channel IDs' },
+      { type: 'config', text: 'Add per-agent heartbeat config for eden and merlin in openclaw.json' },
+      { type: 'config', text: 'Set isolatedSession: true, lightContext: true, activeHours 7am-11pm' },
+      { type: 'action', text: 'Gateway restart' },
+      { type: 'verify', text: 'Confirm first heartbeat runs and HEARTBEAT_OK arrives in correct channels' }
+    ],
+    deps: [],
+    humanComms: 'Human-Only: Niki and Keitha need to know their agents are now proactive — inform in step GAP-04b'
+  },
+  {
+    id: 'GAP-04b', name: 'Inform Niki & Keitha', cat: 'cat2', type: 'ho', effort: 'low', phase: 'p3', status: 'idea',
+    desc: 'Tell Niki and Keitha their agents now have heartbeats and what to expect.',
+    whatItDoes: 'Without this communication, Niki or Keitha might get a message from their agent and not understand why. This prevents the "why did it do that?" moment.',
+    implementation: [
+      { type: 'meeting', text: 'Brief Niki and Keitha in person or via Discord — what heartbeats are and what they\'ll see' },
+      { type: 'doc', text: 'Send each of them the relevant section of their human reference guide' },
+      { type: 'doc', text: 'Give them a way to turn it off if it\'s disruptive ("just tell your agent to stop for now")' }
+    ],
+    deps: ['GAP-04', 'ADD-08'],
+    humanComms: 'This IS the communication — no further comms needed'
+  },
+  {
+    id: 'ADD-08', name: 'Human Training Curriculum', cat: 'cat2', type: 'ha', effort: 'med', phase: 'p3', status: 'idea',
+    desc: 'Per-agent-pair guide: what it can do, commands to know, how to ask for things well.',
+    whatItDoes: 'Right now only Ricky and Abe have a real working understanding of their agents. Mal, Niki, and Keitha are underserved. A simple guide for each person: "what can your agent do, how to use it, what commands exist, how to know it\'s working." Written in plain language, not technical.',
+    implementation: [
+      { type: 'doc', text: 'Write a guide for each human-agent pair (5 guides total)' },
+      { type: 'doc', text: 'Include: capabilities overview, key commands (/btw, /compact, /status, /new), how to ask for things, escalation path' },
+      { type: 'meeting', text: 'Walk each person through their guide in a 15-min session' },
+      { type: 'doc', text: 'Post guides to shared Google Drive — findable forever' }
+    ],
+    deps: ['ADD-05'],
+    humanComms: 'This IS the human comms — each guide IS the training'
+  },
+  {
+    id: 'ADD-12', name: 'Human Reference Docs', cat: 'cat2', type: 'ha', effort: 'med', phase: 'p3', status: 'idea',
+    desc: 'Persistent "how to use your agent" reference wiki in shared Google Drive. Updated when things change.',
+    whatItDoes: 'Humans forget things. Agents don\'t. When Niki wonders in 3 months "how do I ask Eden to draft an email for me?" she needs somewhere to look it up. The reference docs are the answer — maintained by Matty, always current.',
+    implementation: [
+      { type: 'doc', text: 'Create Google Doc per agent pair: "Working with [Agent Name]"' },
+      { type: 'doc', text: 'Share to each person\'s Google account' },
+      { type: 'action', text: 'Add reminder to dream-cycle: review and update reference docs monthly' },
+      { type: 'action', text: 'Any time a Human+Agent change is made, update the relevant reference doc' }
+    ],
+    deps: ['ADD-08'],
+    humanComms: 'Share the docs and briefly explain what they\'re for'
+  },
+  {
+    id: 'GAP-17', name: 'Cross-Agent Memory Search', cat: 'cat2', type: 'sc', effort: 'med', phase: 'p4', status: 'idea',
+    desc: 'Matty can search Nirvana\'s memory. Agents share context across the org on relevant projects.',
+    whatItDoes: 'Currently each agent only knows its own memory. Matty can\'t look up what Nirvana knows about a client Mal is handling. With QMD cross-collection search, agents can search each other\'s memory — dramatically improving coordination on shared projects.',
+    implementation: [
+      { type: 'config', text: 'Configure QMD memory engine with extraCollections pointing to other agents\' workspaces' },
+      { type: 'action', text: 'Test: ask Matty about something only Nirvana would know' },
+      { type: 'doc', text: 'Define privacy rules — what memory is shareable vs private (MEMORY.md vs daily logs)' }
+    ],
+    deps: [],
+    humanComms: 'None for initial setup. If privacy rules are set, brief the team on what gets shared.'
+  },
+  {
+    id: 'GAP-12', name: 'Discord Thread Binding', cat: 'cat2', type: 'sc', effort: 'med', phase: 'p4', status: 'idea',
+    desc: 'Coding subagent sessions spawn in their own Discord threads. Builds stay organised.',
+    whatItDoes: 'When Grimmy or a subagent does a build, currently all messages go into the main project channel. With thread binding, each build spawns its own thread — the context, progress, and final report live there. Main channel stays clean.',
+    implementation: [
+      { type: 'config', text: 'Enable threadBindings in Discord channel config' },
+      { type: 'config', text: 'Update coding-agent skill to spawn subagents with thread: true' },
+      { type: 'action', text: 'Test a build and verify it creates a thread' },
+      { type: 'doc', text: 'Update human reference docs: "builds appear in threads now"' }
+    ],
+    deps: [],
+    humanComms: 'Human-Only: brief Ricky and Abe that builds now appear in threads'
+  },
+  {
+    id: 'GAP-20', name: 'Discord Role-Based Agent Routing', cat: 'cat2', type: 'sc', effort: 'med', phase: 'p4', status: 'idea',
+    desc: 'Each person\'s Discord messages auto-route to their agent by role. No @mention required.',
+    whatItDoes: 'Currently everyone has to @mention the right bot. With role-based routing, Mal sends a message and it automatically goes to Nirvana because Mal has the "Director" role. Much more natural interaction — the infrastructure disappears.',
+    implementation: [
+      { type: 'meeting', text: 'Set up Discord roles for each team member (Founder, Director, Developer, Operations, etc.)' },
+      { type: 'config', text: 'Map each role to the correct agent in openclaw.json' },
+      { type: 'action', text: 'Test: send a message as Mal and verify Nirvana responds' },
+      { type: 'meeting', text: 'Brief the team: "You don\'t need to @mention your agent anymore"' }
+    ],
+    deps: [],
+    humanComms: 'Human-Only: tell everyone their agent now responds to them automatically'
+  },
+  {
+    id: 'GAP-14', name: 'Webhook Ingress', cat: 'cat2', type: 'ed', effort: 'med', phase: 'p4', status: 'idea',
+    desc: 'HTTP webhooks from Railway, GitHub, Stripe → Matty instantly. No more polling.',
+    whatItDoes: 'OpenClaw can receive HTTP POST webhooks. Instead of Matty checking Railway for deploy status every few hours, Railway sends a notification the moment a deploy succeeds or fails. Same for GitHub PR events, Stripe payments, etc.',
+    implementation: [
+      { type: 'config', text: 'Enable webhook endpoint in openclaw.json with a secret token' },
+      { type: 'action', text: 'Set up Railway deploy webhook pointing to the OpenClaw endpoint' },
+      { type: 'action', text: 'Set up GitHub PR webhook' },
+      { type: 'action', text: 'Test: trigger a deploy and verify Matty receives notification' }
+    ],
+    deps: [],
+    humanComms: 'None — improves Matty\'s awareness silently'
+  },
+  {
+    id: 'GAP-15', name: 'Gmail Pub/Sub Push', cat: 'cat2', type: 'ed', effort: 'med', phase: 'p4', status: 'idea',
+    desc: 'Email arrives at Matty instantly via Google Pub/Sub instead of waiting for heartbeat poll.',
+    whatItDoes: 'Currently Matty checks email during heartbeats (up to 30 min delay). With Gmail Pub/Sub + Tailscale Funnel, Google pushes a notification to Matty the moment an email arrives. Urgent emails get immediate attention.',
+    implementation: [
+      { type: 'action', text: 'Set up Google Cloud Pub/Sub topic' },
+      { type: 'action', text: 'Configure Gmail watch on ricky@coreshifthq.com' },
+      { type: 'action', text: 'Set up Tailscale Funnel to expose webhook endpoint' },
+      { type: 'action', text: 'Map Pub/Sub push to openclaw webhook ingress' },
+      { type: 'verify', text: 'Send test email and verify Matty processes it within seconds' }
+    ],
+    deps: ['GAP-14'],
+    humanComms: 'None — Matty just gets faster'
+  },
+  {
+    id: 'ADD-13', name: 'ACP Channel Binding for Abe', cat: 'cat2', type: 'ha', effort: 'med', phase: 'p4', status: 'idea',
+    desc: 'Permanent Discord channel → Codex binding. Always-on coding terminal for Abe in Discord.',
+    whatItDoes: 'OpenClaw supports permanently binding a Discord channel to a coding harness (Codex). A channel like #abe-codex becomes an always-on Codex terminal — Abe types code requests directly, responses come back to the channel. No setup needed per session.',
+    implementation: [
+      { type: 'action', text: 'Create #abe-codex Discord channel' },
+      { type: 'action', text: 'Set up ACP binding: openclaw acp bind --channel <id> --agent codex' },
+      { type: 'meeting', text: 'Walk Abe through how to use it — what to type, what to expect' },
+      { type: 'doc', text: 'Add to Abe\'s reference guide' }
+    ],
+    deps: ['ADD-08'],
+    humanComms: 'Human + Agent: Abe needs to understand what the channel is for and how to use it'
+  },
+  {
+    id: 'GAP-23', name: 'Real-Time KB Sync', cat: 'cat2', type: 'ed', effort: 'med', phase: 'p5', status: 'idea',
+    desc: 'Clawshift KB changes trigger immediate agent syncs via webhook. No waiting until 3:30AM.',
+    whatItDoes: 'Currently when the KB is updated, agents pick it up at the 3:30AM clawshift-sync cron. With webhook triggers, a KB commit fires an immediate sync to all agents.',
+    implementation: [
+      { type: 'action', text: 'Add GitHub webhook on clawshift-kb repo → OpenClaw webhook endpoint' },
+      { type: 'action', text: 'Write webhook handler to trigger KB sync on push' }
+    ],
+    deps: ['GAP-14'],
+    humanComms: 'None — infrastructure improvement'
+  },
+  {
+    id: 'GAP-19', name: 'Broadcast Groups', cat: 'cat2', type: 'ed', effort: 'med', phase: 'p5', status: 'idea',
+    desc: 'Same message → multiple agents simultaneously. Multiple agents process one input in parallel.',
+    whatItDoes: 'When WhatsApp is added, broadcast groups allow a single message to be processed by multiple agents simultaneously — each in their own session. E.g., a client message goes to both Matty (coordination) and the project agent (technical) at the same time.',
+    implementation: [
+      { type: 'action', text: 'Requires WhatsApp integration first' },
+      { type: 'config', text: 'Configure broadcast group with agent list' }
+    ],
+    deps: ['WhatsApp setup'],
+    humanComms: 'None for initial setup'
+  },
+
+  // ─── CAT 3 ───
+  {
+    id: 'GAP-02', name: 'Fix Erroring Crons', cat: 'cat3', type: 'sc', effort: 'low', phase: 'p1', status: 'planned',
+    desc: 'Dream-cycle delivery errors, uptime-monitor, and daily-cost-report are all in error state right now.',
+    whatItDoes: 'Three cron jobs are silently failing. Dream-cycle isn\'t delivering summaries. Uptime-monitor isn\'t checking services. Daily cost report isn\'t running. These are core monitoring functions.',
+    implementation: [
+      { type: 'action', text: 'Run: openclaw cron runs --id <dream-cycle-id> --limit 20' },
+      { type: 'action', text: 'Run: openclaw tasks audit' },
+      { type: 'action', text: 'Run: openclaw logs --follow and look for errors' },
+      { type: 'action', text: 'Fix delivery target / payload errors per diagnosis' },
+      { type: 'verify', text: 'Manually trigger each cron and confirm it succeeds' }
+    ],
+    deps: [],
+    humanComms: 'None needed — silent fix'
+  },
+  {
+    id: 'GAP-08', name: 'Command Logger Hook', cat: 'cat3', type: 'sc', effort: 'low', phase: 'p1', status: 'planned',
+    desc: 'Enable command-logger hook. Audit trail of all /new, /reset, /stop events written to log file.',
+    whatItDoes: 'When sessions reset, there\'s currently no record of when it happened or why. The command-logger hook writes all /new, /reset, /stop events to ~/.openclaw/logs/commands.log with timestamp and channel. Useful for debugging context loss.',
+    implementation: [
+      { type: 'action', text: 'Run: openclaw hooks enable command-logger' },
+      { type: 'action', text: 'Gateway restart' },
+      { type: 'verify', text: 'Type /new and confirm an entry appears in commands.log' }
+    ],
+    deps: [],
+    humanComms: 'None needed'
+  },
+  {
+    id: 'GAP-09', name: 'BOOT.md + Gateway Init', cat: 'cat3', type: 'ao', effort: 'low', phase: 'p1', status: 'planned',
+    desc: 'Create BOOT.md and enable boot-md hook. Matty runs a checklist every time the gateway restarts.',
+    whatItDoes: 'After every gateway restart (update, crash, manual restart), Matty currently starts with no initialisation. BOOT.md + boot-md hook means: the moment the gateway is up, Matty checks cron status, reviews pending updates, and sends a brief "back online" note if it\'s daytime.',
+    implementation: [
+      { type: 'doc', text: 'Create BOOT.md in workspace: check crons, chase pending updates, notify if daytime' },
+      { type: 'action', text: 'Run: openclaw hooks enable boot-md' },
+      { type: 'action', text: 'Gateway restart' },
+      { type: 'verify', text: 'Verify a boot message or cron check happens after restart' }
+    ],
+    deps: [],
+    humanComms: 'None from humans — Matty may send a brief "back online" message to #matty'
+  },
+  {
+    id: 'GAP-11', name: 'Cron Tool Allowlists', cat: 'cat3', type: 'sc', effort: 'low', phase: 'p1', status: 'planned',
+    desc: 'Restrict each cron job to the minimum tools it needs. Security hardening.',
+    whatItDoes: 'Currently all cron jobs can use all tools. A daily-cost-report cron doesn\'t need browser access or the ability to delete files. Tool allowlists limit each cron to exactly what it needs — limits damage if a cron goes wrong.',
+    implementation: [
+      { type: 'action', text: 'For each cron, document what tools it actually needs' },
+      { type: 'action', text: 'Run: openclaw cron edit <id> --tools exec,read (per cron)' },
+      { type: 'verify', text: 'Confirm crons still work with restricted tools' }
+    ],
+    deps: [],
+    humanComms: 'None needed'
+  },
+  {
+    id: 'GAP-13', name: 'Background Tasks Monitoring', cat: 'cat3', type: 'ao', effort: 'low', phase: 'p1', status: 'planned',
+    desc: 'Add openclaw tasks audit to morning-checkin cron. Failed tasks surface proactively.',
+    whatItDoes: 'The `openclaw tasks audit` command surfaces all failed, timed-out, or stuck background tasks. Adding it to morning-checkin means Matty automatically flags issues each morning rather than waiting for someone to notice something\'s broken.',
+    implementation: [
+      { type: 'action', text: 'Edit morning-checkin cron prompt to include tasks audit check' },
+      { type: 'action', text: 'Add instruction: if issues found, post to #alerts' }
+    ],
+    deps: [],
+    humanComms: 'None needed'
+  },
+  {
+    id: 'GAP-16', name: 'Session Maintenance Enforce', cat: 'cat3', type: 'sc', effort: 'low', phase: 'p1', status: 'planned',
+    desc: 'Set session maintenance to enforce mode. Auto-prune sessions older than 30 days / over 500 entries.',
+    whatItDoes: 'Session transcripts and store entries accumulate indefinitely. Over months with 5+ agents all running heartbeats, this becomes significant disk usage. Enforce mode cleans up automatically.',
+    implementation: [
+      { type: 'config', text: 'openclaw config set session.maintenance.mode enforce' },
+      { type: 'config', text: 'openclaw config set session.maintenance.pruneAfter "30d"' },
+      { type: 'config', text: 'openclaw config set session.maintenance.maxEntries 500' }
+    ],
+    deps: [],
+    humanComms: 'None needed'
+  },
+  {
+    id: 'GAP-24', name: 'Proper System Backup', cat: 'cat3', type: 'sc', effort: 'low', phase: 'p1', status: 'planned',
+    desc: 'Upgrade workspace-backup to use openclaw backup create — includes credentials + sessions, not just files.',
+    whatItDoes: 'Current backup is a git push of workspace files. `openclaw backup create` creates a complete archive: credentials, sessions, config, AND workspace. Real disaster recovery.',
+    implementation: [
+      { type: 'action', text: 'Update workspace-backup cron to run: openclaw backup create --output ~/backups/openclaw-$(date +%Y%m%d).tar.gz' },
+      { type: 'action', text: 'Add backup to git push step' },
+      { type: 'verify', text: 'Confirm backup file is created and is non-empty' }
+    ],
+    deps: [],
+    humanComms: 'None needed — Invisible System (reassure Ricky backup is comprehensive)'
+  },
+  {
+    id: 'ADD-03', name: 'Model Upgrade Governance', cat: 'cat3', type: 'ha', effort: 'low', phase: 'p3', status: 'idea',
+    desc: 'Who decides when to upgrade Claude versions? What\'s the testing process? What\'s the rollback path?',
+    whatItDoes: 'Anthropic releases new Claude versions every ~6 months. Currently Matty just upgrades when it seems right. That\'s fragile — a bad upgrade could affect all 5 agents simultaneously. A governance process: new model → research agent flags it → test on Grimmy for 1 week → roll out if ok → rollback command documented.',
+    implementation: [
+      { type: 'doc', text: 'Write model upgrade policy: who decides, testing window, rollback command' },
+      { type: 'doc', text: 'Add to AGENTS.md as a Standing Order' },
+      { type: 'meeting', text: 'Brief Ricky: "here\'s how we handle model upgrades going forward"' }
+    ],
+    deps: [],
+    humanComms: 'Human + Agent: Ricky needs to know the process and what his role is in approval'
+  },
+  {
+    id: 'ADD-04', name: 'Cost Governance', cat: 'cat3', type: 'ha', effort: 'med', phase: 'p3', status: 'idea',
+    desc: 'Per-agent daily spend visibility. Threshold alerts. Monthly cost reports for Ricky.',
+    whatItDoes: 'As the team grows, token costs become meaningful. Nobody currently has visibility into per-agent daily spend. This adds: daily cost breakdown per agent in cost-report cron, threshold alerts (if any agent burns >X tokens in a day, flag to #alerts), and a monthly trend analysis.',
+    implementation: [
+      { type: 'action', text: 'Fix daily-cost-report cron (GAP-02) first' },
+      { type: 'action', text: 'Upgrade cron prompt to show per-agent breakdown' },
+      { type: 'config', text: 'Set alert thresholds per agent' },
+      { type: 'doc', text: 'Write monthly cost report template' },
+      { type: 'meeting', text: 'Brief Ricky on how to read reports and what thresholds mean' }
+    ],
+    deps: ['GAP-02'],
+    humanComms: 'Human + Agent: Ricky needs to understand reports and when to be concerned'
+  },
+  {
+    id: 'ADD-02', name: 'Agent Mistake Governance', cat: 'cat3', type: 'ha', effort: 'med', phase: 'p4', status: 'idea',
+    desc: 'When an agent messes up: review process, lesson capture, AGENTS.md update protocol.',
+    whatItDoes: 'Currently when an agent does something wrong, it might get noted in a daily log but that\'s it. A governance process: agent flags mistake in memory → Matty reviews in weekly wrap → lesson extracted → AGENTS.md updated → propagated to all agents via clawshift-sync. Mistakes make the whole system smarter.',
+    implementation: [
+      { type: 'doc', text: 'Define what counts as a "mistake" worth capturing' },
+      { type: 'doc', text: 'Add mistake capture format to AGENTS.md' },
+      { type: 'action', text: 'Add mistake review to dream-cycle cron' },
+      { type: 'meeting', text: 'Brief team: if their agent does something weird, how to report it' }
+    ],
+    deps: ['ADD-05'],
+    humanComms: 'Human + Agent: team needs to know how to flag issues when they see them'
+  },
+  {
+    id: 'ADD-11', name: 'Disaster Runbooks', cat: 'cat3', type: 'is', effort: 'med', phase: 'p4', status: 'idea',
+    desc: 'Written response plans for: Mac mini failure, Discord outage, API key compromised.',
+    whatItDoes: 'Three scenarios every Coreshift operation depends on. Runbook 1: Mac mini dies → which agents affected, restore from backup, notify team. Runbook 2: Discord goes down → fallback channel (WhatsApp/iMessage), how to continue. Runbook 3: API key compromise → rotate keys, update all agents, audit recent activity.',
+    implementation: [
+      { type: 'doc', text: 'Write three runbooks and save to clawshift-kb/runbooks/' },
+      { type: 'doc', text: 'Add runbook links to AGENTS.md and BOOT.md' },
+      { type: 'meeting', text: 'Brief Ricky that runbooks exist and where to find them' }
+    ],
+    deps: [],
+    humanComms: 'Invisible System: tell the team runbooks exist so they feel secure, not that they need to read them all'
+  },
+  {
+    id: 'ADD-16', name: 'Exec Approval Workflow', cat: 'cat3', type: 'ha', effort: 'med', phase: 'p5', status: 'idea',
+    desc: 'macOS notifications when Matty wants to run a sensitive command. One-click approve on Ricky\'s Mac.',
+    whatItDoes: 'The OpenClaw macOS app supports approval notifications. When Matty wants to run something sensitive (delete files, send an email, deploy something), a native macOS notification appears on Ricky\'s screen with Approve/Deny buttons. Currently not configured.',
+    implementation: [
+      { type: 'check', text: 'Ensure macOS OpenClaw app is installed and connected' },
+      { type: 'config', text: 'Enable exec approvals in openclaw.json' },
+      { type: 'config', text: 'Define which commands require approval (sensitive bins list)' },
+      { type: 'meeting', text: 'Demo with Ricky — show him what approval notifications look like' },
+      { type: 'doc', text: 'Add to Ricky\'s reference guide: what to approve vs deny' }
+    ],
+    deps: [],
+    humanComms: 'Human + Agent: Ricky needs to understand what the approval requests mean'
+  },
+
+  // ─── CAT 4 ───
+  {
+    id: 'GAP-25', name: 'Model Cost Strategy — Brain & Muscle Architecture', cat: 'cat4', type: 'ha', effort: 'high', phase: 'p3', status: 'idea',
+    desc: 'Anthropic has banned Claude subscriptions from OpenClaw. We now pay per API token. Research and implement a tiered model routing strategy to keep costs sustainable without sacrificing quality.',
+    whatItDoes: 'The flat-rate Claude subscription is gone. Every token now costs money. The risk: Opus doing heartbeats, health checks, and routine tasks at $15/M output tokens burns budget fast. The opportunity: match model capability to task complexity. Cheap/local models handle routine ops (80% of work). Mid-tier cloud models handle interactive chat. Opus handles only high-stakes decisions (5-10% of work). This "brain and muscle" architecture — Opus as orchestrator/validator, cheaper models as executors — can bring monthly costs back to a sustainable level while maintaining quality where it matters. We also need to evaluate whether local models (Ollama/Gemma 4/Qwen) running on the Mac mini make sense for any of our workloads.',
+    implementation: [
+      { type: 'research', text: 'Audit current token spend by model and task type — where is Opus actually being used?' },
+      { type: 'research', text: 'Test Flash-Lite, Gemini Pro, and GPT-4o-mini on our common task types (heartbeat, email triage, KB lookup, cron tasks)' },
+      { type: 'research', text: 'Evaluate Ollama local models (Gemma 4, Qwen 3) on Mac mini — what tasks can run locally for $0?' },
+      { type: 'decision', text: 'Decide: Opus only for orchestration + high-stakes decisions? Or Sonnet as default with Opus escalation?' },
+      { type: 'config', text: 'Implement tiered routing: Tier 1 = local/free (health checks, routing), Tier 2 = Flash-Lite (heartbeats, summaries), Tier 3 = Sonnet (interactive chat, analysis), Tier 4 = Opus (complex decisions, final validation only)' },
+      { type: 'action', text: 'Install Ollama on Mac mini and test at least one local model for routine workloads' },
+      { type: 'verify', text: 'Compare quality output and cost before/after — target: same quality, 70-80% cost reduction on routine tasks' },
+      { type: 'doc', text: 'Document the model routing rules in AGENTS.md and propagate via Clawshift Sync' }
+    ],
+    deps: ['GAP-02'],
+    humanComms: 'Human + Agent: Ricky needs to understand the new cost model and approve the routing strategy before it goes fleet-wide. A summary of findings and a recommended config should come back to Ricky for sign-off before changes hit all agents.'
+  },
+  {
+    id: 'ADD-01', name: 'Day 1 Onboarding Process', cat: 'cat4', type: 'ha', effort: 'med', phase: 'p3', status: 'idea',
+    desc: 'Standardised, documented process. New human + agent pair onboarded in under 2 hours. Repeatable.',
+    whatItDoes: 'Currently onboarding a new agent pair takes days of ad-hoc work. A documented process: hardware check → OpenClaw install → config template → workspace file setup → Discord bot creation → first heartbeat test → human intro session. Paul and Lauren are next — this needs to exist before they join.',
+    implementation: [
+      { type: 'doc', text: 'Write clawshift-kb/skills/onboarding.md: full step-by-step process' },
+      { type: 'doc', text: 'Create config template for new agents based on Clawshift Standard' },
+      { type: 'doc', text: 'Create workspace file templates (SOUL.md, USER.md, AGENTS.md templates)' },
+      { type: 'meeting', text: 'Test the process with the next onboarding (Paul or Lauren)' }
+    ],
+    deps: ['ADD-05', 'ADD-08'],
+    humanComms: 'Human + Agent: the process itself is the communication — the new person and their agent are both set up together'
+  },
+  {
+    id: 'ADD-07', name: 'The Research Agent', cat: 'cat4', type: 'ao', effort: 'med', phase: 'p5', status: 'idea',
+    desc: 'Dedicated cron/agent monitors OpenClaw updates, AI model releases, community skills. Weekly digest to Matty.',
+    whatItDoes: 'Without someone watching, the Clawshift ecosystem goes stale. The research agent is a weekly cron that: checks OpenClaw release notes, scans ClawHub for new skills, looks at major AI model announcements, checks the community Discord for new patterns. Produces a "what\'s new and should we use it?" digest.',
+    implementation: [
+      { type: 'action', text: 'Create research-digest cron (weekly, Monday 9am)' },
+      { type: 'doc', text: 'Write cron prompt: sources to check, format of digest, where to post' },
+      { type: 'action', text: 'Link to openclaw-version-check cron (already exists)' }
+    ],
+    deps: ['ADD-05'],
+    humanComms: 'None — posts digest to Matty automatically'
+  },
+  {
+    id: 'ADD-09', name: 'Review Cadences', cat: 'cat4', type: 'ha', effort: 'low', phase: 'p3', status: 'idea',
+    desc: 'Weekly (Matty+Ricky), monthly (team update), quarterly (architecture). Blueprint stays current.',
+    whatItDoes: 'Without structured review, the blueprint becomes stale and the 4-categories framework stops being used. Review cadences make it a living system: weekly quick check (is anything broken?), monthly team update (what changed, what\'s coming), quarterly architecture review (is the whole design still right?).',
+    implementation: [
+      { type: 'action', text: 'Add weekly-blueprint-review cron (Friday 4pm NZST): Matty reviews status, posts update to #matty' },
+      { type: 'action', text: 'Add monthly-team-update cron: summary of changes, upcoming items, post to team channel' },
+      { type: 'doc', text: 'Write quarterly review template in clawshift-kb' },
+      { type: 'meeting', text: 'Brief Ricky on the cadences and what his role is in each' }
+    ],
+    deps: [],
+    humanComms: 'Human + Agent: Ricky needs to know the weekly brief will arrive and what to do with it'
+  },
+  {
+    id: 'ADD-15', name: 'The Clawshift Commercial Product', cat: 'cat4', type: 'ha', effort: 'high', phase: 'p5', status: 'idea',
+    desc: 'Blueprint + tooling + process for deploying Clawshift for external clients. Coreshift\'s most valuable IP.',
+    whatItDoes: 'Everything built in this blueprint, if done well, is the spec for a product Coreshift can sell: "We\'ll deploy an AI-powered agent team for your organisation." The blueprint is the delivery framework. The Clawshift Standard is the quality benchmark. The onboarding process is the implementation playbook. This is Coreshift\'s $100k MRR path.',
+    implementation: [
+      { type: 'doc', text: 'Complete all P1-P4 items first — the product can\'t be sold before it works for Coreshift' },
+      { type: 'doc', text: 'Write client-facing version of the blueprint (remove internal details)' },
+      { type: 'doc', text: 'Define pricing model and delivery scope' },
+      { type: 'meeting', text: 'Present to Ricky as a commercial proposal' }
+    ],
+    deps: ['All P1-P4 items'],
+    humanComms: 'Human + Agent: major strategic conversation with Ricky when the time comes'
+  }
+];
+
+// ─────────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────────
+
+const TYPE_LABELS = { sc:'Silent Config', ao:'Agent-Only', ho:'Human-Only', ha:'Human+Agent', is:'Invisible System', ed:'Ext. Dependency' };
+const EFFORT_LABELS = { low:'Low Effort', med:'Med Effort', high:'High Effort' };
+const PHASE_LABELS = { p1:'Phase 1', p2:'Phase 2', p3:'Phase 3', p4:'Phase 4', p5:'Phase 5' };
+const STATUS_LABELS = { idea:'Idea', planned:'Planned', inprogress:'In Progress', done:'Done' };
+const IMPL_ICONS = { doc:'📄', action:'⚡', config:'⚙️', meeting:'🤝', check:'✅', verify:'🔍', config:'⚙️' };
+
+let activeFilter = 'all';
+
+function buildStats() {
+  const bar = document.getElementById('statsBar');
+  const cats = { cat1:0, cat2:0, cat3:0, cat4:0 };
+  const phases = { p1:0, p2:0, p3:0, p4:0, p5:0 };
+  ITEMS.forEach(i => { cats[i.cat]++; phases[i.phase]++; });
+  const catColors = { cat1:'#6C63FF', cat2:'#4A90D9', cat3:'#27AE60', cat4:'#F39C12' };
+  const catNames = { cat1:'Excellence', cat2:'Collaboration', cat3:'Reliability', cat4:'Growth' };
+  let html = `<div class="stat-pill"><span class="stat-count">${ITEMS.length}</span>&nbsp;total items</div>`;
+  ['cat1','cat2','cat3','cat4'].forEach(c => {
+    html += `<div class="stat-pill"><span class="stat-dot" style="background:${catColors[c]}"></span><span class="stat-count">${cats[c]}</span>&nbsp;${catNames[c]}</div>`;
+  });
+  html += `<div style="width:1px;background:#30363d;margin:0 4px;align-self:stretch"></div>`;
+  ['p1','p2','p3','p4','p5'].forEach(p => {
+    html += `<div class="stat-pill"><span class="stat-count">${phases[p]}</span>&nbsp;${p.toUpperCase()}</div>`;
+  });
+  bar.innerHTML = html;
+}
+
+function buildLanes() {
+  const container = document.getElementById('lanesContainer');
+  container.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const items = ITEMS.filter(i => i.cat === cat.key);
+    const laneEl = document.createElement('div');
+    laneEl.className = `lane lane-${cat.key}`;
+    laneEl.id = `lane-${cat.key}`;
+
+    laneEl.innerHTML = `
+      <div class="lane-header" onclick="toggleLane('${cat.key}')">
+        <div class="lane-dot" style="background:${cat.color}"></div>
+        <div class="lane-title-block">
+          <div class="lane-title" style="color:${cat.color}">${cat.label}</div>
+          <div class="lane-subtitle">${cat.shorthand}</div>
+        </div>
+        <div class="lane-meta">
+          <div class="lane-count" id="count-${cat.key}">${items.length} items</div>
+          <div class="lane-toggle" id="toggle-${cat.key}">▶</div>
+        </div>
+      </div>
+      <div class="lane-detail" id="detail-${cat.key}">
+        <div class="lane-state-grid">
+          <div class="state-box">
+            <h4>🎯 Target State — What "Done" Looks Like</h4>
+            <p>${cat.targetState}</p>
+          </div>
+          <div class="state-box">
+            <h4>📍 Current State — Where We Are Now</h4>
+            <p>${cat.currentState}</p>
+          </div>
+        </div>
+      </div>
+      <div class="lane-cards" id="cards-${cat.key}"></div>
+    `;
+    container.appendChild(laneEl);
+
+    const cardsEl = document.getElementById(`cards-${cat.key}`);
+    items.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.dataset.cat = item.cat;
+      card.dataset.type = item.type;
+      card.dataset.phase = item.phase;
+      card.dataset.effort = item.effort;
+      card.dataset.status = item.status;
+      card.onclick = () => openModal(item.id);
+
+      card.innerHTML = `
+        <div class="card-id">${item.id}</div>
+        <div class="card-name">${item.name}</div>
+        <div class="card-desc">${item.desc}</div>
+        <div class="card-badges">
+          <span class="tag tag-${item.type}">${TYPE_LABELS[item.type]}</span>
+          <span class="tag tag-${item.phase}">${PHASE_LABELS[item.phase]}</span>
+          <span class="tag tag-${item.effort}">${EFFORT_LABELS[item.effort]}</span>
+          <span class="tag tag-${item.status}">${STATUS_LABELS[item.status]}</span>
+        </div>
+      `;
+      cardsEl.appendChild(card);
+    });
+  });
+}
+
+function toggleLane(catKey) {
+  const detail = document.getElementById(`detail-${catKey}`);
+  const toggle = document.getElementById(`toggle-${catKey}`);
+  detail.classList.toggle('open');
+  toggle.classList.toggle('open');
+}
+
+function setFilter(f, btn) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  document.querySelectorAll('.card').forEach(card => {
+    let show = false;
+    if (f === 'all') show = true;
+    else if (f.startsWith('cat')) show = card.dataset.cat === f;
+    else if (f.startsWith('p')) show = card.dataset.phase === f;
+    else if (['sc','ao','ho','ha','is','ed'].includes(f)) show = card.dataset.type === f;
+    else if (['low','med','high'].includes(f)) show = card.dataset.effort === f;
+    else if (['idea','planned','inprogress','done'].includes(f)) show = card.dataset.status === f;
+    card.classList.toggle('hidden', !show);
+  });
+
+  CATEGORIES.forEach(cat => {
+    const visible = document.querySelectorAll(`#cards-${cat.key} .card:not(.hidden)`).length;
+    const total = document.querySelectorAll(`#cards-${cat.key} .card`).length;
+    const countEl = document.getElementById(`count-${cat.key}`);
+    if (countEl) countEl.textContent = f === 'all' ? `${total} items` : `${visible}/${total}`;
+    const cardsEl = document.getElementById(`cards-${cat.key}`);
+    const existing = cardsEl.querySelector('.empty-lane');
+    if (existing) existing.remove();
+    if (visible === 0 && f !== 'all') {
+      const empty = document.createElement('div');
+      empty.className = 'empty-lane';
+      empty.textContent = 'No items match this filter';
+      cardsEl.appendChild(empty);
+    }
+  });
+}
+
+function openModal(id) {
+  const item = ITEMS.find(i => i.id === id);
+  if (!item) return;
+  const cat = CATEGORIES.find(c => c.key === item.cat);
+
+  document.getElementById('modalId').textContent = item.id;
+  document.getElementById('modalTitle').textContent = item.name;
+
+  const implHtml = (item.implementation || []).map((step, i) => `
+    <div class="impl-step">
+      <div class="impl-num">${i+1}</div>
+      <div class="impl-text">${IMPL_ICONS[step.type] || '•'} ${step.text}</div>
+    </div>
+  `).join('');
+
+  const depsHtml = (item.deps || []).length
+    ? item.deps.map(d => `<span class="dep-tag">${d}</span>`).join(' ')
+    : '<span style="color:#484f58;font-size:12px">None — can start immediately</span>';
+
+  document.getElementById('modalBody').innerHTML = `
+    <div class="modal-badges">
+      <span class="tag tag-${item.cat}" style="background:${cat.color}22;color:${cat.color};border-color:${cat.color}44">${cat.label}</span>
+      <span class="tag tag-${item.type}">${TYPE_LABELS[item.type]}</span>
+      <span class="tag tag-${item.phase}">${PHASE_LABELS[item.phase]}</span>
+      <span class="tag tag-${item.effort}">${EFFORT_LABELS[item.effort]}</span>
+      <span class="tag tag-${item.status}">${STATUS_LABELS[item.status]}</span>
+    </div>
+
+    <div class="modal-section">
+      <h3>What it does</h3>
+      <p>${item.whatItDoes}</p>
+    </div>
+
+    <div class="modal-divider"></div>
+
+    <div class="modal-section">
+      <h3>How to implement it</h3>
+      ${implHtml || '<p style="color:#484f58">Implementation details not yet defined</p>'}
+    </div>
+
+    <div class="modal-divider"></div>
+
+    <div class="modal-section">
+      <h3>Dependencies — what needs to exist first</h3>
+      <p>${depsHtml}</p>
+    </div>
+
+    <div class="modal-divider"></div>
+
+    <div class="modal-section">
+      <h3>Human communication plan</h3>
+      <p>${item.humanComms || 'No human communication needed for this item.'}</p>
+    </div>
+  `;
+
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModalDirect();
+}
+
+function closeModalDirect() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModalDirect(); });
+
+buildStats();
+buildLanes();
+
+// ─────────────────────────────────────────────
+// PAGE SWITCHING
+// ─────────────────────────────────────────────
+
+function setPage(page) {
+  const bp = document.getElementById('blueprintPage');
+  const fp = document.getElementById('flowPage');
+  const ep = document.getElementById('ecosystemPage');
+  const nb = document.getElementById('navBlueprint');
+  const nf = document.getElementById('navFlow');
+  const ne = document.getElementById('navEcosystem');
+  bp.style.display = 'none';
+  fp.style.display = 'none';
+  ep.style.display = 'none';
+  nb.classList.remove('active');
+  nf.classList.remove('active');
+  ne.classList.remove('active');
+  if (page === 'blueprint') {
+    bp.style.display = 'block';
+    nb.classList.add('active');
+  } else if (page === 'flow') {
+    fp.style.display = 'block';
+    nf.classList.add('active');
+    renderFlow();
+  } else {
+    ep.style.display = 'block';
+    ne.classList.add('active');
+  }
+}
+
+// ─────────────────────────────────────────────
+// FLOW DIAGRAM
+// ─────────────────────────────────────────────
+
+const CAT_COLORS = { cat1: '#6C63FF', cat2: '#4A90D9', cat3: '#27AE60', cat4: '#F39C12' };
+const PHASE_COLORS = { p1: '#e87a6b', p2: '#79b8ff', p3: '#bb86fc', p4: '#38d39f', p5: '#fbb96a' };
+const PHASE_META = {
+  p1: { title: 'Phase 1', sub: 'This Week' },
+  p2: { title: 'Phase 2', sub: 'Week 1–2' },
+  p3: { title: 'Phase 3', sub: 'Week 2–3' },
+  p4: { title: 'Phase 4', sub: 'Month 2' },
+  p5: { title: 'Phase 5', sub: 'Month 3+' },
+};
+
+let flowRendered = false;
+
+function renderFlow() {
+  if (flowRendered) { drawFlowArrows(); return; }
+  flowRendered = true;
+
+  const canvas = document.getElementById('flowCanvas');
+  const svg = document.getElementById('flowArrowsSvg');
+  // Remove all children except SVG
+  while (canvas.lastChild && canvas.lastChild !== svg) canvas.removeChild(canvas.lastChild);
+
+  const phases = ['p1','p2','p3','p4','p5'];
+
+  phases.forEach(phase => {
+    const phaseItems = ITEMS
+      .filter(i => i.phase === phase)
+      .sort((a, b) => {
+        // Sort by category, then by effort (low first)
+        if (a.cat !== b.cat) return a.cat.localeCompare(b.cat);
+        const eOrd = { low: 0, med: 1, high: 2 };
+        return (eOrd[a.effort] || 0) - (eOrd[b.effort] || 0);
+      });
+
+    const col = document.createElement('div');
+    col.className = 'phase-col';
+
+    const hdr = document.createElement('div');
+    hdr.className = 'phase-col-header';
+    hdr.style.background = PHASE_COLORS[phase] + '18';
+    hdr.style.border = '1px solid ' + PHASE_COLORS[phase] + '40';
+    hdr.innerHTML = `
+      <div class="phase-col-title" style="color:${PHASE_COLORS[phase]}">${PHASE_META[phase].title}</div>
+      <div class="phase-col-sub" style="color:${PHASE_COLORS[phase]}">${PHASE_META[phase].sub}</div>
+      <div class="phase-col-count">${phaseItems.length} item${phaseItems.length !== 1 ? 's' : ''}</div>
+    `;
+    col.appendChild(hdr);
+
+    phaseItems.forEach(item => {
+      const depsInItems = (item.deps || []).filter(d => ITEMS.find(i => i.id === d));
+      const card = document.createElement('div');
+      card.className = 'flow-card';
+      card.id = 'fc-' + item.id;
+      card.style.borderLeftColor = CAT_COLORS[item.cat];
+      card.onclick = () => openModal(item.id);
+      card.innerHTML = `
+        <div class="flow-card-id">${item.id}</div>
+        <div class="flow-card-name">${item.name}</div>
+        <div class="flow-card-badges">
+          <span class="tag tag-${item.type}" style="font-size:9px;padding:1px 5px">${TYPE_LABELS[item.type]}</span>
+          <span class="tag tag-${item.status}" style="font-size:9px;padding:1px 5px">${STATUS_LABELS[item.status]}</span>
+        </div>
+        ${depsInItems.length > 0 ? `<div class="flow-card-deps">needs: ${depsInItems.join(', ')}</div>` : ''}
+      `;
+      col.appendChild(card);
+    });
+
+    canvas.appendChild(col);
+  });
+
+  // Draw arrows after layout paint
+  requestAnimationFrame(() => requestAnimationFrame(drawFlowArrows));
+}
+
+function getOffsetRelative(el, ancestor) {
+  let x = 0, y = 0, curr = el;
+  while (curr && curr !== ancestor) {
+    x += curr.offsetLeft;
+    y += curr.offsetTop;
+    curr = curr.offsetParent;
+  }
+  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+}
+
+function drawFlowArrows() {
+  const canvas = document.getElementById('flowCanvas');
+  const svg = document.getElementById('flowArrowsSvg');
+
+  const totalW = canvas.scrollWidth;
+  const totalH = canvas.scrollHeight;
+  svg.setAttribute('width', totalW);
+  svg.setAttribute('height', totalH);
+  svg.style.width = totalW + 'px';
+  svg.style.height = totalH + 'px';
+
+  // Clear old paths but keep defs
+  while (svg.lastChild) svg.removeChild(svg.lastChild);
+
+  // Arrow marker def
+  const defs = document.createElementNS('http://www.w3.org/2000/svg','defs');
+  defs.innerHTML = `
+    <marker id="ah" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto">
+      <polygon points="0 0, 7 2.5, 0 5" fill="#555"/>
+    </marker>
+  `;
+  svg.appendChild(defs);
+
+  ITEMS.forEach(item => {
+    (item.deps || []).forEach(depId => {
+      const depItem = ITEMS.find(i => i.id === depId);
+      if (!depItem) return; // external dep, skip
+
+      const srcEl = document.getElementById('fc-' + depId);
+      const tgtEl = document.getElementById('fc-' + item.id);
+      if (!srcEl || !tgtEl) return;
+
+      const src = getOffsetRelative(srcEl, canvas);
+      const tgt = getOffsetRelative(tgtEl, canvas);
+
+      const x1 = src.x + src.w;
+      const y1 = src.y + src.h / 2;
+      const x2 = tgt.x;
+      const y2 = tgt.y + tgt.h / 2;
+
+      const color = CAT_COLORS[depItem.cat] || '#555';
+      const cpx = (x1 + x2) / 2;
+
+      let d;
+      if (x1 >= x2 - 20) {
+        // Same column or backward — arc around
+        const bx = Math.max(x1, x2) + 60;
+        d = `M ${x1} ${y1} C ${bx} ${y1}, ${bx} ${y2}, ${x2} ${y2}`;
+      } else {
+        d = `M ${x1} ${y1} C ${cpx} ${y1}, ${cpx} ${y2}, ${x2} ${y2}`;
+      }
+
+      // Marker per color
+      const mid = `ah-${depItem.cat}`;
+      if (!svg.querySelector(`#${mid}`)) {
+        const m = document.createElementNS('http://www.w3.org/2000/svg','marker');
+        m.setAttribute('id', mid);
+        m.setAttribute('markerWidth','7'); m.setAttribute('markerHeight','5');
+        m.setAttribute('refX','7'); m.setAttribute('refY','2.5');
+        m.setAttribute('orient','auto');
+        const poly = document.createElementNS('http://www.w3.org/2000/svg','polygon');
+        poly.setAttribute('points','0 0, 7 2.5, 0 5');
+        poly.setAttribute('fill', color);
+        m.appendChild(poly);
+        defs.appendChild(m);
+      }
+
+      const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+      path.setAttribute('d', d);
+      path.setAttribute('stroke', color);
+      path.setAttribute('stroke-width', '1.5');
+      path.setAttribute('fill', 'none');
+      path.setAttribute('opacity', '0.45');
+      path.setAttribute('marker-end', `url(#${mid})`);
+      svg.appendChild(path);
+    });
+  });
+}
+
+// Redraw arrows when flow page is scrolled
+document.addEventListener('DOMContentLoaded', () => {
+  const scroll = document.getElementById('flowScroll');
+  if (scroll) scroll.addEventListener('scroll', () => { if (flowRendered) drawFlowArrows(); });
+  renderEcosystem();
+});
+
+// ───────────────────────────────────────────────
+// ECOSYSTEM DATA
+// ───────────────────────────────────────────────
+
+const AGENTS = [
+  {
+    id: 'matty', emoji: '🤙', name: 'Matty', human: 'Ricky Jack', status: 'active',
+    role: "Ricky's PA + dispatch. Clawshift governor. Matty orchestrates the whole ecosystem.",
+    individual: [
+      { key: 'Email', val: 'matty@coreshifthq.com (always CC ricky@)' },
+      { key: 'Channel access', val: 'Free chat in Ricky\'s Office; requireMention everywhere else' },
+      { key: 'Exec access', val: 'Elevated (webchat only), security=full' },
+      { key: 'KB access', val: 'Full Clawshift KB read/write' },
+      { key: 'Tailscale IP', val: '100.73.235.8' },
+      { key: 'Machine', val: 'Mac mini (Matty\'s Mac mini)' },
+    ]
+  },
+  {
+    id: 'nirvana', emoji: '🌿', name: 'Nirvana', human: 'Mal Jack', status: 'active',
+    role: "Mal's PA. Helps with Mal's day-to-day work and Coreshift co-founder duties.",
+    individual: [
+      { key: 'Email', val: 'None (no dedicated agent email)' },
+      { key: 'Channel access', val: 'Free chat in #nirvana; requireMention elsewhere' },
+      { key: 'Tailscale IP', val: '100.91.169.82' },
+      { key: 'Machine', val: 'Mac mini (Nirvana\'s Mac mini, SSH user: nirvana)' },
+      { key: 'Focus', val: 'Mal\'s workflow, Coreshift co-founder support' },
+    ]
+  },
+  {
+    id: 'grimmy', emoji: '💀', name: 'Grimmy', human: 'Abe Navarrete', status: 'active',
+    role: "Dev agent. Builds features, raises PRs, requires Matty approval before starting any build.",
+    individual: [
+      { key: 'Email', val: 'None' },
+      { key: 'Machine', val: 'Abe\'s Windows machine (Manila)' },
+      { key: 'Focus', val: 'Code builds, PRs against dev branch' },
+      { key: 'Approval flow', val: 'Must post plan + get Matty approval before building' },
+      { key: 'Branch rule', val: 'Feature branches off dev, never off main' },
+    ]
+  },
+  {
+    id: 'eden', emoji: '🌸', name: 'Eden', human: 'Niki Jack', status: 'partial',
+    role: "Niki's PA. Currently partially set up — heartbeat is disabled.",
+    individual: [
+      { key: 'Email', val: 'None' },
+      { key: 'Heartbeat', val: '⚠️ Disabled — needs fixing' },
+      { key: 'Status', val: 'Partial setup' },
+    ]
+  },
+  {
+    id: 'merlin', emoji: '🔮', name: 'Merlin', human: 'Keitha Smith', status: 'partial',
+    role: "Keitha's PA. Ops, HR, culture. Per-customer channels and Google Workspace auth pending.",
+    individual: [
+      { key: 'Email', val: 'None' },
+      { key: 'Heartbeat', val: '⚠️ Disabled — needs fixing' },
+      { key: 'Pending', val: 'Per-customer Discord channels + Google Workspace auth' },
+      { key: 'Status', val: 'Partial setup' },
+    ]
+  },
+  {
+    id: 'paul', emoji: '⚒️', name: 'Paul', human: 'Paul Smith', status: 'pending',
+    role: "Not started. Paul Smith (Keitha's husband), Coreshift team member.",
+    individual: [
+      { key: 'Status', val: 'Not configured yet' },
+    ]
+  },
+  {
+    id: 'lauren', emoji: '🌟', name: 'Lauren', human: 'Lauren Smith', status: 'pending',
+    role: "Not started. Lauren Smith (Keitha & Paul's daughter), Coreshift team member.",
+    individual: [
+      { key: 'Status', val: 'Not configured yet' },
+    ]
+  },
+];
+
+const UNIFORM_SETTINGS = [
+  { key: 'Core files', val: 'SOUL.md, USER.md, AGENTS.md, MEMORY.md, HEARTBEAT.md, IDENTITY.md' },
+  { key: 'Crons', val: 'dream-cycle (3am), daily-wrap (9pm), workspace-backup (2am), memory-consolidation (3am), clawshift-sync (3:30am), heartbeat (55min)' },
+  { key: 'Default model', val: 'Sonnet (claude-sonnet-4-6)' },
+  { key: 'Heartbeat model', val: 'Flash-Lite via OpenRouter (cost optimised)' },
+  { key: 'Memory protocol', val: 'Daily logs → memory/YYYY-MM-DD.md — MEMORY.md is curated long-term' },
+  { key: 'KB protocol', val: 'Read KB before work, update KB after work' },
+  { key: 'Promise tracking', val: 'Every promise → pending-updates.json — heartbeat chases stale items' },
+  { key: 'External comms', val: 'NEVER autonomous. Draft → post to #pa → wait for Ricky approval' },
+];
+
+const WORKFLOWS = [
+  {
+    num: 1, title: 'Dream Cycle', kind: 'cron', trigger: 'Nightly 3:00am NZST',
+    steps: ['Cron fires 3am', 'Reads all daily memory logs', 'Consolidates learnings', 'Updates MEMORY.md', 'Posts digest to #agents-announcements', 'Instructs agents to update AGENTS.md'],
+    purpose: 'Closes the learning loop. What any agent discovers flows into every agent over time.'
+  },
+  {
+    num: 2, title: 'Memory Consolidation', kind: 'cron', trigger: 'Nightly 3:00am NZST',
+    steps: ['Cron fires 3am', 'Reviews memory/YYYY-MM-DD.md files', 'Extracts significant events', 'Updates MEMORY.md long-term', 'Archives old daily logs'],
+    purpose: 'Keeps MEMORY.md accurate and lean. Daily logs are raw; MEMORY.md is curated wisdom.'
+  },
+  {
+    num: 3, title: 'Workspace Backup', kind: 'cron', trigger: 'Nightly 2:00am NZST',
+    steps: ['Cron fires 2am', 'git add + commit all workspace files', 'Push to CoreshiftHQNZ/matty-workspace', 'All memory, config, and files preserved'],
+    purpose: 'Nothing gets lost. Every file, memory, and config survives a machine failure.'
+  },
+  {
+    num: 4, title: 'Clawshift Sync', kind: 'cron', trigger: 'Nightly 3:30am NZST',
+    steps: ['Cron fires 3:30am', 'Reads clawshift/updates/*.md', 'Pushes approved changes to all agents', 'Propagates fleet-wide AGENTS.md and config updates'],
+    purpose: 'One change, propagated everywhere. Keeps all agents aligned without manual updates.'
+  },
+  {
+    num: 5, title: 'Daily Wrap', kind: 'cron', trigger: 'Every 9:00pm NZST',
+    steps: ['Cron fires 9pm', 'Reviews day\'s activity', 'Writes daily memory log', 'Posts summary to #matty'],
+    purpose: 'End-of-day recap. Creates the raw log that Dream Cycle later processes.'
+  },
+  {
+    num: 6, title: 'Morning Check-in', kind: 'cron', trigger: 'Every 8:00am NZST',
+    steps: ['Cron fires 8am', 'Checks emails + calendar + pending items', 'Posts summary to #pa', 'Flags urgent items and action prompts'],
+    purpose: 'Ricky starts the day briefed. Urgent items surface before the day begins.'
+  },
+  {
+    num: 7, title: 'Heartbeat', kind: 'cron', trigger: 'Every 55 minutes',
+    steps: ['Poll fires', 'Check pending-updates.json', 'Chase stale promises (>30min)', 'Check cron health for errors', 'Rotate: emails / calendar / project status'],
+    purpose: 'The pulse of the ecosystem. Keeps promises, catches errors, surfaces important info.'
+  },
+  {
+    num: 8, title: 'PR Review', kind: 'cron', trigger: 'Every 9:00am NZST',
+    steps: ['Cron fires 9am', 'Scan CoreshiftHQNZ repos for open PRs', 'Review PR status + CI', 'Post update to relevant project channels'],
+    purpose: 'No PR sits unreviewed. Build quality stays tracked without manual checking.'
+  },
+  {
+    num: 9, title: 'Uptime Monitor', kind: 'cron', trigger: 'Every 4 hours',
+    steps: ['Cron fires every 4h', 'Ping all live service URLs', 'If down: post alert to #alerts', 'If recovered: post recovery note'],
+    purpose: 'Ricky knows about downtime before clients do.'
+  },
+  {
+    num: 10, title: 'Promise Tracking', kind: 'rule', trigger: 'Any promise made in chat',
+    steps: ['Promise made in chat', 'Written to memory/pending-updates.json', 'Heartbeat checks every 55min', 'If >30min old → chase with status update', 'When complete → notify channel + mark done'],
+    purpose: 'A promise that only lives in session memory is not a promise. Files make it real.'
+  },
+  {
+    num: 11, title: 'KB Protocol', kind: 'rule', trigger: 'Every project task',
+    steps: ['Before task: read clawshift-kb/_index.md', 'Load projects/<slug>.md for IDs + context', 'Do the work', 'After task: update manifest with status + activity', 'Write lesson to lessons/ if something non-obvious was solved'],
+    purpose: 'No agent ever asks Ricky for IDs he can look up. Knowledge compounds.'
+  },
+  {
+    num: 12, title: 'New Learning Loop', kind: 'rule', trigger: 'Agent discovers something new',
+    steps: ['Agent writes to memory/YYYY-MM-DD.md', 'Dream Cycle reads all agents\' daily logs', 'Extracts lessons worth keeping', 'Updates clawshift-kb/lessons/', 'Posts to #agents-announcements', 'Agents update their AGENTS.md'],
+    purpose: 'What one agent learns, all agents benefit from. Closed loop.'
+  },
+  {
+    num: 13, title: 'Grimmy Approval Flow', kind: 'rule', trigger: 'Grimmy ready to build',
+    steps: ['Grimmy posts plan in project channel', '@Matty reviews the plan', 'Approved / Changes Needed / Stop', 'If approved: Matty specifies model, branch, approach', 'Grimmy builds on feature branch off dev', 'Raises PR → PR Review cron catches it'],
+    purpose: 'No code ships without a plan. Quality and branch hygiene enforced at the start.'
+  },
+  {
+    num: 14, title: 'External Comms Guardrail', kind: 'rule', trigger: 'Any external action needed',
+    steps: ['Agent identifies external action required', 'Drafts the message/email/form', 'Posts draft to #pa with context', 'Waits for Ricky to say “send it”', 'Never acts autonomously on external comms'],
+    purpose: 'Ricky is always the last mile. No surprises for clients or the outside world.'
+  },
+  {
+    num: 15, title: 'Escalation Path', kind: 'rule', trigger: 'Agent is unsure about a decision',
+    steps: ['Agent flags uncertainty in private office / #matty', 'Matty reviews the situation', 'If Matty can decide: Matty decides + proceeds', 'If Ricky needed: Matty escalates to Ricky', 'Never act on uncertainty'],
+    purpose: 'Uncertainty is always surfaced. Agents don\'t guess on important decisions.'
+  },
+];
+
+// ───────────────────────────────────────────────
+// ECOSYSTEM RENDER
+// ───────────────────────────────────────────────
+
+function renderEcosystem() {
+  // Render office grid
+  const grid = document.getElementById('officeGrid');
+  if (!grid) return;
+  AGENTS.forEach(agent => {
+    const card = document.createElement('div');
+    card.className = 'desk-card';
+    card.onclick = () => openAgentModal(agent);
+    const statusLabel = agent.status === 'active' ? 'Active' : agent.status === 'partial' ? 'Partial' : 'Pending';
+    const statusClass = 'status-' + agent.status;
+    card.innerHTML = `
+      <div class="desk-avatar">${agent.emoji}</div>
+      <div class="desk-name">${agent.name}</div>
+      <div class="desk-human">${agent.human}</div>
+      <div class="desk-role">${agent.role}</div>
+      <div class="desk-status ${statusClass}"><div class="desk-status-dot"></div>${statusLabel}</div>
+    `;
+    grid.appendChild(card);
+  });
+
+  // Render workflows
+  const wGrid = document.getElementById('workflowGrid');
+  if (!wGrid) return;
+  WORKFLOWS.forEach(wf => {
+    const card = document.createElement('div');
+    card.className = 'workflow-card';
+    const stepsHtml = wf.steps.map((s, i) =>
+      `${i > 0 ? '<span class="workflow-arrow">→</span>' : ''}<span class="workflow-step${i === 0 ? ' step-trigger' : ''}">${s}</span>`
+    ).join('');
+    card.innerHTML = `
+      <div class="workflow-header" onclick="toggleWorkflow(this)">
+        <div class="workflow-num">${wf.num}</div>
+        <div class="workflow-header-info">
+          <div class="workflow-title">${wf.title}</div>
+          <div class="workflow-trigger-brief">${wf.trigger}</div>
+        </div>
+        <span class="workflow-kind-badge wk-${wf.kind}">${wf.kind === 'cron' ? 'CRON' : 'RULE'}</span>
+        <span class="workflow-toggle">▶</span>
+      </div>
+      <div class="workflow-detail">
+        <div class="workflow-flow">${stepsHtml}</div>
+        <div class="workflow-purpose">${wf.purpose}</div>
+      </div>
+    `;
+    wGrid.appendChild(card);
+  });
+}
+
+function toggleWorkflow(header) {
+  const detail = header.nextElementSibling;
+  const toggle = header.querySelector('.workflow-toggle');
+  const isOpen = detail.classList.contains('open');
+  detail.classList.toggle('open', !isOpen);
+  toggle.classList.toggle('open', !isOpen);
+}
+
+function openAgentModal(agent) {
+  document.getElementById('amAvatar').textContent = agent.emoji;
+  document.getElementById('amName').textContent = agent.name;
+  document.getElementById('amHuman').textContent = agent.human;
+
+  const uniformRows = UNIFORM_SETTINGS.map(s =>
+    `<div class="agent-setting-row"><div class="agent-setting-key">${s.key}</div><div class="agent-setting-val">${s.val}</div></div>`
+  ).join('');
+
+  const individualRows = agent.individual.map(s =>
+    `<div class="agent-setting-row"><div class="agent-setting-key">${s.key}</div><div class="agent-setting-val">${s.val}</div></div>`
+  ).join('');
+
+  document.getElementById('agentModalBody').innerHTML = `
+    <div class="agent-settings-section">
+      <div class="agent-settings-title uniform-title">a) Clawshift Settings — Governed by Matty + Ricky (Uniform)</div>
+      ${uniformRows}
+    </div>
+    <div class="agent-modal-divider"></div>
+    <div class="agent-settings-section">
+      <div class="agent-settings-title individual-title">b) Individual Settings — Set by ${agent.human}</div>
+      ${individualRows}
+    </div>
+  `;
+
+  document.getElementById('agentModalOverlay').classList.add('open');
+}
+
+function closeAgentModal(e) {
+  if (e.target === document.getElementById('agentModalOverlay')) {
+    document.getElementById('agentModalOverlay').classList.remove('open');
+  }
+}
+</script>
+</body>
+</html>
