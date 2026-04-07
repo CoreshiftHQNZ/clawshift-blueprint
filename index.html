@@ -862,6 +862,20 @@ const ITEMS = [
     humanComms: 'Human + Agent: Ricky needs to understand reports and when to be concerned'
   },
   {
+    id: 'ADD-17', name: 'Session Memory Flush Hook', cat: 'cat3', type: 'ao', effort: 'low', phase: 'p2', status: 'planned',
+    desc: 'Custom hook that runs a structured memory flush before /new or gateway restart — decisions, promises, lessons.',
+    whatItDoes: 'Currently /new triggers session-memory (saves last 15 messages verbatim) but doesn\'t extract decisions, check pending promises, or write lessons. A custom pre-reset hook would: (1) check pending-updates.json for unresolved promises, (2) extract key decisions from the session → append to daily log, (3) write lessons learned to MEMORY.md. Same logic on gateway restart via gateway:startup event. Ensures no context is silently lost when sessions reset.',
+    implementation: [
+      { type: 'action', text: 'Create ~/.openclaw/workspace/hooks/session-flush/HOOK.md with events: command:new, command:reset, gateway:startup' },
+      { type: 'action', text: 'Handler checks pending-updates.json and flags any unresolved promises' },
+      { type: 'action', text: 'Handler prompts agent to extract decisions + lessons to daily log before reset' },
+      { type: 'config', text: 'Enable via openclaw hooks enable session-flush after gateway restart' },
+      { type: 'doc', text: 'Add protocol note to AGENTS.md: before /new always flush' }
+    ],
+    deps: ['GAP-08'],
+    humanComms: 'Agent-led: Matty builds and self-installs. Notify Ricky when live.'
+  },
+  {
     id: 'ADD-02', name: 'Agent Mistake Governance', cat: 'cat3', type: 'ha', effort: 'med', phase: 'p4', status: 'idea',
     desc: 'When an agent messes up: review process, lesson capture, AGENTS.md update protocol.',
     whatItDoes: 'Currently when an agent does something wrong, it might get noted in a daily log but that\'s it. A governance process: agent flags mistake in memory → Matty reviews in weekly wrap → lesson extracted → AGENTS.md updated → propagated to all agents via clawshift-sync. Mistakes make the whole system smarter.',
